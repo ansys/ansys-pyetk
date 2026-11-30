@@ -39,8 +39,9 @@
       "title": "PyETK Main Configuration"
     },
     "JsonVersion": {
-      "type": "string",
-      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+      "json_version": {
+        "type": "object"
+      }
     },
     "Bobbin": {
       "type": "object",

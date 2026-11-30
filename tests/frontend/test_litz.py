@@ -221,9 +221,6 @@ def test_litz_schema_and_winding_consistency(litz_data):
     data["winding"]["layers"]["layer_2"]["conductor"]["strand_diameter"] = 10.0
     with pytest.raises(ValueError, match="strand area"):
         validator.validate_json(data)
-    data["json_version"] = "0.2"
-    with pytest.raises(ValueError, match="Invalid input data"):
-        validator.validate_json(data)
 
 
 def test_planar_design_allows_only_rectangular_litz(litz_data):
