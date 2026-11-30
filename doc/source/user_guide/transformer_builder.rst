@@ -19,15 +19,15 @@ In this tab, specify transformer information:
 - Excitation data
 
 Conductor type is shared by the transformer. Select a winding side or one of its
-layers to edit that side's conductor dimensions above the winding table. All
+layers to edit that side's conductor dimensions in the fields preceding the winding table. All
 layers on a side share these dimensions; different sides can use different
-dimensions. The selected side's load is also edited above the table.
+dimensions. The selected side's load is also edited in the fields preceding the table.
 When an imported file has different dimensions within a side, the
 first layer's dimensions are used for that side.
 
 Select **Round (Litz)** or **Rectangular (Litz)** to
 model each turn as a round or rectangular bundle. Enter the bundle dimensions,
-strand diameter, and strand count above the winding table for the selected side.
+strand diameter, and strand count in the fields preceding the winding table for the selected side.
 All layers on a side share
 its strand specification; different sides can use different specifications.
 The total strand cross-sectional area must not exceed the bundle area.

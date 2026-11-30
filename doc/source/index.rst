@@ -18,8 +18,7 @@ It improves efficiency, consistency, and collaboration when creating and develop
         :link-type: doc
 
         Learn how to install PyETK and understand transformer
-        dimensions in two main build topologies, the wound
-        and planar build types.
+        dimensions for the wound and planar build types.
 
     .. grid-item-card:: User guide :fa:`scroll`
         :padding: 2 2 2 2
