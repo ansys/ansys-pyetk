@@ -490,4 +490,13 @@ class ToolkitBackend(AEDTCommon):
         self.properties.active_design = f"{core_type}_{build_type}_{datetime.now().strftime('%Y%m%d%H%M%S')}"
         self.properties.design_list.setdefault(self.properties.active_project, []).append(self.properties.active_design)
 
-        Maxwell3d(project=self.properties.active_project, design=self.properties.active_design)
+        Maxwell3d(
+            project=self.properties.active_project,
+            design=self.properties.active_design,
+            version=self.properties.aedt_version.split()[0],
+            non_graphical=self.properties.non_graphical,
+            new_desktop=False,
+            student_version="STUDENT" in self.properties.aedt_version,
+            port=self.properties.selected_process if self.properties.use_grpc else 0,
+            aedt_process_id=None if self.properties.use_grpc else self.properties.selected_process,
+        )
