@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 #
-# Copyright (C) 2023 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2023 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 #
 #
@@ -16,7 +16,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-
 from PyInstaller.utils.hooks import collect_data_files
 
-datas = collect_data_files("ansys.aedt.toolkits.electronic_transformer")
+# Avoid recursively bundling output from previous local freezes.
+datas = collect_data_files("ansys.aedt.toolkits.electronic_transformer", excludes=["**/build/**", "**/dist/**"])

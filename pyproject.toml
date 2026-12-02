@@ -32,7 +32,8 @@ classifiers = [
     "Topic :: Scientific/Engineering",
 ]
 dependencies = [
-    'ansys-aedt-toolkits-common[all]',
+    "ansys-aedt-toolkits-common",
+    "flask",
     "pyaedt",
     "pyside6<6.12",
 ]
@@ -57,9 +58,8 @@ tests = [
 ]
 doc = [
     "ansys-sphinx-theme>=1.8.2",
+    "ipykernel",
     "ipython",
-    "ipywidgets",
-    "jupyterlab",
     "jupytext",
     "nbsphinx",
     "numpydoc",
@@ -70,7 +70,6 @@ doc = [
     "sphinx-autobuild",
     "sphinx-copybutton",
     "sphinx_design",
-    "pyvista[jupyter]",
 ]
 quality = [
   "prek",
@@ -224,4 +223,3 @@ showcontent = true
 directory = "test"
 name = "Test"
 showcontent = true
-
