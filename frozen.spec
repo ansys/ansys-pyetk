@@ -2,7 +2,7 @@ import glob
 import os
 import sys
 
-from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metadata, collect_data_files
+from PyInstaller.utils.hooks import collect_all, collect_submodules, collect_data_files
 from ansys.aedt.core import is_linux
 
 block_cipher = None
@@ -34,9 +34,6 @@ added_files = [
     (os.path.join(INSTALLER_PATH, 'VERSION'), '.'),
 ]
 
-# Missing metadata
-added_files += copy_metadata('ansys-tools-visualization_interface')
-
 if is_linux:
     added_files +=[(os.path.join(ASSETS_PATH, 'scripts'), 'assets')]
 
@@ -51,6 +48,7 @@ hidden = [
     'ansys.aedt.toolkits.electronic_transformer.ui.run_frontend',
 ]
 
+# PyETK uses Maxwell 3D; PyAEDT's EDB and Siwave adapters are not used.
 a = Analysis([main_py],
              pathex=[],
              binaries=[],
@@ -58,7 +56,7 @@ a = Analysis([main_py],
              hiddenimports=hidden,
              hookspath=['installer/hooks'],
              runtime_hooks=[],
-             excludes=[],
+             excludes=['pyedb', 'ansys.api.edb', 'ansys.edb.core'],
              win_no_prefer_redirects=False,
              win_private_assemblies=False,
              cipher=block_cipher,
