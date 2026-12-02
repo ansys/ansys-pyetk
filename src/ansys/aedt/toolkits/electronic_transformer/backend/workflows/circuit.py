@@ -164,7 +164,7 @@ class Circuit:
             component_name="Winding",
             location=[x, y],
             angle=0,
-            page=("Page{}".format(self.__page)),
+            page=self.__page,
         )
         component_name.set_property("Name", "Layer_" + str(winding_number))
         return component_name
@@ -189,7 +189,7 @@ class Circuit:
                 component_name="VSin",
                 location=[x, y],
                 angle=-90,
-                page=("Page{}".format(self.__page)),
+                page=self.__page,
             )
             # TODO: Change to Voltage source when PyAEDT updated
             # component_name = schematic.create_resistor(name="VSin",location=[x,y],angle=-90)
@@ -204,7 +204,7 @@ class Circuit:
                 component_name="ISin",
                 location=[x, y],
                 angle=90,
-                page=("Page{}".format(self.__page)),
+                page=self.__page,
             )
         else:
             x = 0
@@ -216,7 +216,7 @@ class Circuit:
                 component_name="Res",
                 location=[x, y],
                 angle=0,
-                page=("Page{}".format(self.__page)),
+                page=self.__page,
             )
 
         x_init = 1
@@ -233,7 +233,7 @@ class Circuit:
                 component_name="Res",
                 location=[x, y],
                 angle=0,
-                page=("Page{}".format(self.__page)),
+                page=self.__page,
             )
             component_name.set_property("Name", "R")
             component_name.parameters["R"] = self.__resistance_list[self.__page - 1]
@@ -272,7 +272,7 @@ class Circuit:
         x1 -= self.__grid_cell_size * 2
         x2 -= self.__grid_cell_size * 2
 
-        (self.__schematic.create_wire(name="", points=[[x1, y1], [x2, y2]], page=("Page{}".format(self.__page))),)
+        (self.__schematic.create_wire(name="", points=[[x1, y1], [x2, y2]], page=self.__page),)
 
     def __calc_xy(self, target_dict, conn_type=""):
         """Calculate the X and Y sizes of the connections dictionary.
@@ -462,7 +462,7 @@ class Circuit:
                 self.create_source_or_load("Load", max_x * 2)
 
             self.__schematic.create_gnd(
-                location=[-2 * self.__grid_cell_size, -4 * self.__grid_cell_size], page=("Page{}".format(self.__page))
+                location=[-2 * self.__grid_cell_size, -4 * self.__grid_cell_size], page=self.__page
             )
 
             circuit_design_name = "circuit_" + self.__design_name
