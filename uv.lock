@@ -105,7 +105,7 @@ dependencies = [
     { name = "ansys-aedt-toolkits-common" },
     { name = "flask" },
     { name = "pyaedt" },
-    { name = "pyside6" },
+    { name = "pyside6-essentials" },
 ]
 
 [package.optional-dependencies]
@@ -170,7 +170,7 @@ requires-dist = [
     { name = "flask" },
     { name = "pyaedt" },
     { name = "pyinstaller", marker = "extra == 'freeze'" },
-    { name = "pyside6", specifier = "<=6.12" },
+    { name = "pyside6-essentials" },
 ]
 provides-extras = ["freeze"]
 
