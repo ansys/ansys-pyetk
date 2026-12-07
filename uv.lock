@@ -170,7 +170,7 @@ requires-dist = [
     { name = "flask" },
     { name = "pyaedt" },
     { name = "pyinstaller", marker = "extra == 'freeze'" },
-    { name = "pyside6", specifier = "<=6.12.1" },
+    { name = "pyside6" },
 ]
 provides-extras = ["freeze"]
 
