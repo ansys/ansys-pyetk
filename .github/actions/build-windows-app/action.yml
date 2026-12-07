@@ -5,7 +5,7 @@ inputs:
   python-version:
     description: 'Python version to use'
     required: false
-    default: '3.15'
+    default: '3.14'
   artifact-name:
     description: 'Name for the artifact upload'
     required: false
