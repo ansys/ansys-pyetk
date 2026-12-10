@@ -968,7 +968,7 @@ class Ui_Geometry(object):
         self.parallel.setText(QCoreApplication.translate("Geometry", u"Parallel", None))
         self.delete_row.setText(QCoreApplication.translate("Geometry", u"Delete", None))
         self.label_10.setText(QCoreApplication.translate("Geometry", u"Connect in:", None))
-        self.side_load_label.setText(QCoreApplication.translate("Geometry", u"Side load (ohm)", None))
+        self.side_load_label.setText(QCoreApplication.translate("Geometry", u"Load (ohm)", None))
         self.label_6.setText(QCoreApplication.translate("Geometry", u"Winding Build", None))
         self.label_7.setText(QCoreApplication.translate("Geometry", u"Conductor Type", None))
         self.conductor_dimension_label.setText(QCoreApplication.translate("Geometry", u"Width (mm)", None))

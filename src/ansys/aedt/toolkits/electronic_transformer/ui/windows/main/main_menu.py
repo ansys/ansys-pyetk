@@ -1023,8 +1023,6 @@ class GeometryMenu(object):
         self.side_load.setEnabled(winding is not None)
         self.cond_material.setEnabled(winding is not None)
         if winding is None:
-            self.side_load_label.setText("Side load (ohm)")
-            self.cond_material_label.setText("Conductor Material")
             self.side_load.clear()
             self.conductor_dimension.clear()
             self.conductor_height.clear()
@@ -1033,10 +1031,6 @@ class GeometryMenu(object):
             return
         data = winding.data(0, Qt.UserRole)
         conductor = data["conductor"]
-        if conductor_type in LITZ_TYPES:
-            self.cond_material_label.setText(f"Side {data['side']} Conductor Material")
-        else:
-            self.cond_material_label.setText("Conductor Material")
         material = (
             data.get("conductor_material", self.gui_properties.winding.conductor_material)
             if conductor_type in LITZ_TYPES
@@ -1047,7 +1041,6 @@ class GeometryMenu(object):
             self.cond_material.addItem(material)
         self.cond_material.setCurrentText(material)
         self.cond_material.blockSignals(False)
-        self.side_load_label.setText(f"Side {data['side']} Load (ohm)")
         self.side_load.setText(str(data["side_load"]))
         self.conductor_dimension.setText(str(conductor["width" if rectangular else "diameter"]))
         self.conductor_height.setText(str(conductor["height"]))

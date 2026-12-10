@@ -157,7 +157,7 @@ def test_open_and_save_dialog_round_trip(conductor_type, dimensions, litz_data, 
     if conductor_type in ("Litz", "Litz Rectangular"):
         second_side = menu.winding_tree_widget.topLevelItem(1)
         menu.winding_tree_widget.setCurrentItem(second_side)
-        assert menu.cond_material_label.text() == "Side 2 Conductor Material"
+        assert menu.cond_material_label.text() == "Conductor Material"
         assert menu.cond_material.currentText() == "Aluminium"
     if "strand_number" in dimensions:
         expected_strand_count = 20 if conductor_type in ("Litz", "Litz Rectangular") else dimensions["strand_number"]
@@ -568,7 +568,7 @@ def test_litz_winding_table_preserves_side_settings():
     menu.winding_tree_widget.setColumnCount(5)
     menu.winding_tree_widget.setItemDelegate(WindingTreeDelegate(menu.winding_tree_widget))
     menu.conductor_segments = QLineEdit("8")
-    menu.side_load_label = QLabel()
+    menu.side_load_label = QLabel("Load (ohm)")
     menu.side_load = QLineEdit()
     menu.conductor_dimension_label = QLabel()
     menu.conductor_dimension = QLineEdit()
@@ -579,7 +579,7 @@ def test_litz_winding_table_preserves_side_settings():
     menu.strand_number = QLineEdit()
     menu.cond_material = QComboBox()
     menu.cond_material.addItems(["Copper", "Aluminium"])
-    menu.cond_material_label = QLabel()
+    menu.cond_material_label = QLabel("Conductor Material")
     menu.cond_material.currentTextChanged.connect(menu._conductor_material_changed)
     menu.ui = MagicMock()
     menu._default_side_load = 1e-6
@@ -616,7 +616,7 @@ def test_litz_winding_table_preserves_side_settings():
     menu.winding_tree_widget.setCurrentItem(first_side)
     menu._show_conductor_dimensions()
     assert menu._update_layers_definition()["layer_2"]["conductor_diameter"] == 1.0
-    assert menu.cond_material_label.text() == "Side 1 Conductor Material"
+    assert menu.cond_material_label.text() == "Conductor Material"
     assert menu.cond_material.currentText() == "Copper"
     menu.cond_material.setCurrentText("Aluminium")
     assert menu._update_layers_definition()["layer_1"]["conductor_material"] == "Aluminium"
@@ -630,7 +630,7 @@ def test_litz_winding_table_preserves_side_settings():
     menu.cond_material.setCurrentText("Aluminium")
     menu.winding_tree_widget.setCurrentItem(first_side.child(0))
     menu._show_conductor_dimensions()
-    assert menu.side_load_label.text() == "Side 1 Load (ohm)"
+    assert menu.side_load_label.text() == "Load (ohm)"
     assert menu.side_load.text() == "1.0"
     menu.side_load.setText("3.5")
     menu._side_load_changed()
@@ -656,10 +656,10 @@ def test_litz_winding_table_preserves_side_settings():
     menu.ui.update_logger.assert_any_call("Conductor dimensions must be positive numbers.")
     menu.winding_tree_widget.setCurrentItem(second_side)
     menu._show_conductor_dimensions()
-    assert menu.cond_material_label.text() == "Side 2 Conductor Material"
+    assert menu.cond_material_label.text() == "Conductor Material"
     assert menu.cond_material.currentText() == "Aluminium"
     assert menu.conductor_dimension.text() == "1.5"
-    assert menu.side_load_label.text() == "Side 2 Load (ohm)"
+    assert menu.side_load_label.text() == "Load (ohm)"
     assert menu.side_load.text() == "2.0"
     menu.side_load.setText("4e-3")
     menu._side_load_changed()

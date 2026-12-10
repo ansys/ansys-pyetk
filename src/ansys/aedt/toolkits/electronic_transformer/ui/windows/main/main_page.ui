@@ -1780,7 +1780,7 @@
             <item row="2" column="4">
              <widget class="QLabel" name="side_load_label">
               <property name="text">
-               <string>Side load (ohm)</string>
+               <string>Load (ohm)</string>
               </property>
              </widget>
             </item>
