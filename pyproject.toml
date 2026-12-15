@@ -35,7 +35,7 @@ dependencies = [
     "ansys-aedt-toolkits-common",
     "flask",
     "pyaedt",
-    "pyside6<6.12",
+    "pyside6-essentials",
 ]
 
 [project.optional-dependencies]
