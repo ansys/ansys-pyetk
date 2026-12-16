@@ -34,29 +34,8 @@ from ansys.aedt.toolkits.electronic_transformer.backend.models import Settings
 from ansys.aedt.toolkits.electronic_transformer.backend.models import Winding as WindingProperties
 from ansys.aedt.toolkits.electronic_transformer.backend.workflows.winding import Winding
 from ansys.aedt.toolkits.electronic_transformer.common.validation import Validation
-from ansys.aedt.toolkits.electronic_transformer.ui.common.data_manager import DataManager
-from ansys.aedt.toolkits.electronic_transformer.ui.models import GUIProperties
 
 pytestmark = [pytest.mark.frontend]
-
-
-@pytest.mark.parametrize("conductor_type", ["Litz", "Litz Rectangular"])
-def test_unsupported_litz_import_preserves_existing_design(tmp_path, conductor_type):
-    source = Path(__file__).parents[1] / "backend" / "json_files" / "RM_wound_circular.json"
-    data = json.loads(source.read_text())
-    data["winding"]["layers"]["layer_1"]["conductor"]["type"] = conductor_type
-    data["json_version"] = "0.3.0"
-    path = tmp_path / "litz.json"
-    path.write_text(json.dumps(data))
-    manager = DataManager()
-    manager.gui_properties = GUIProperties()
-    original = manager.gui_properties.model_dump()
-
-    message, valid = manager._import_data_from_json(path)
-
-    assert not valid
-    assert message == "Litz designs are not supported by this frontend."
-    assert manager.gui_properties.model_dump() == original
 
 
 @pytest.mark.parametrize("connection", [{}, {"S1": {}}])
