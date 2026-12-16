@@ -33,7 +33,7 @@ dependencies = [
     "ansys-aedt-toolkits-common",
     "flask",
     "pyaedt",
-    "PySide6-Essentials",
+    "pyside6-essentials",
 ]
 
 [project.optional-dependencies]
@@ -52,7 +52,6 @@ tests = [
     "pytest",
     "pytest-cov",
     "pytest-qt",
-    "pyside6",
 ]
 doc = [
     "ansys-sphinx-theme>=1.8.2",
@@ -62,7 +61,6 @@ doc = [
     "nbsphinx",
     "numpydoc",
     "pypandoc",
-    "pyside6",
     "recommonmark",
     "Sphinx",
     "sphinx-autobuild",
