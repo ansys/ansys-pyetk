@@ -18,6 +18,13 @@ In this tab, specify transformer information:
 - Winding data
 - Excitation data
 
+The backend accepts round and rectangular Litz conductors in ETK JSON. Each
+Litz conductor requires ``strand_diameter`` and ``strand_number`` in addition
+to its bundle dimensions and a matching material definition. Every circuit
+side must contain at least one layer, and layers on a side share the same Litz
+material and strand specification. Planar Litz bundles must be rectangular.
+Litz files are not yet supported by the Transformer Builder interface.
+
 Use the **Settings** pane on the left side of the **Transformer Builder** tab to specify Maxwell analysis settings:
 
 - Number of passes

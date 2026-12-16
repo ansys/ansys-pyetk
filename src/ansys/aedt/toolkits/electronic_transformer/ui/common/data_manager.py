@@ -18,6 +18,7 @@
 
 import json
 
+from ansys.aedt.toolkits.electronic_transformer.common.conductors import LITZ_TYPES
 from ansys.aedt.toolkits.electronic_transformer.ui.common.database_manager import database_manager
 from ansys.aedt.toolkits.electronic_transformer.ui.common.units_and_scales import freq_scale
 from ansys.aedt.toolkits.electronic_transformer.ui.models import AirGapConfig
@@ -135,6 +136,12 @@ class DataManager:
             str: Message informing data version used.
 
         """
+        if any(
+            layer.get("conductor", {}).get("type") in LITZ_TYPES
+            for layer in data.get("winding", {}).get("layers", {}).values()
+        ):
+            return "Litz designs are not supported by this frontend."
+
         if "json_version" in data.keys():
             if data["json_version"] >= self.minimum_json:
                 self.gui_properties.core.supplier = data["core"]["supplier"]
@@ -368,6 +375,8 @@ class DataManager:
             with file.open("r") as f:
                 data = json.load(f)
                 msg = self._format_input_version(data)
+                if msg == "Litz designs are not supported by this frontend.":
+                    return msg, False
                 warning = getattr(self.gui_properties, "_segments_warning", "")
                 if warning:
                     msg = msg + "\n" + warning
