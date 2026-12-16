@@ -181,7 +181,7 @@ jobs:
         with:
           add-pdf-html-docs-as-assets: true
           check-links: false
-          python-version: ${{ env.MAIN_PYTHON_VERSION }}
+          python-version: '3.14'
           sphinxopts: '-j auto --color -w build_errors.txt'
           use-python-cache: false
           group-dependencies-name: 'doc'
