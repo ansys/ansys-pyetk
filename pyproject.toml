@@ -33,12 +33,15 @@ dependencies = [
     "ansys-aedt-toolkits-common",
     "flask",
     "pyaedt",
-    "pyside6-essentials",
 ]
 
 [project.optional-dependencies]
+ui = [
+    "pyside6-essentials",
+]
 freeze = [
-    "pyinstaller"
+    "pyinstaller",
+    "pyside6-essentials",
 ]
 
 [dependency-groups]
@@ -49,6 +52,7 @@ dev = [
 ]
 tests = [
     "flask",
+    "pyside6-essentials",
     "pytest",
     "pytest-cov",
     "pytest-qt",
