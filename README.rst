@@ -1,4 +1,8 @@
-Electronic Transformer ToolKit (PyETK)
+.. image:: https://raw.githubusercontent.com/ansys/ansys-pyetk/main/doc/source/_static/banner.svg
+   :alt: PyETK: pick a core, define the winding, and build the transformer model in AEDT.
+   :width: 100%
+
+Electronic Transformer Toolkit (PyETK)
 ======================================
 
 |pyansys| |PythonVersion| |GH-CI| |Apache| |coverage| |ruff|
@@ -7,7 +11,7 @@ Electronic Transformer ToolKit (PyETK)
    :target: https://docs.pyansys.com/
    :alt: PyAnsys
 
-.. |PythonVersion| image:: https://img.shields.io/badge/python-3.10+-blue.svg
+.. |PythonVersion| image:: https://img.shields.io/badge/python-3.12+-blue.svg
    :target: https://www.python.org/downloads/
 
 .. |GH-CI| image:: https://github.com/ansys/ansys-pyetk/actions/workflows/ci-main.yml/badge.svg
@@ -23,53 +27,90 @@ Electronic Transformer ToolKit (PyETK)
    :target: https://github.com/astral-sh/ruff
    :alt: Ruff
 
+**PyETK** builds wound and planar transformer models in
+`Ansys Electronics Desktop <https://www.ansys.com/products/electronics>`_ (AEDT) with the
+Maxwell solver. Pick a core from the TDK, Philips or Ferroxcube catalogs or enter custom
+dimensions, define the windings layer by layer and how they connect, then let the toolkit
+create the geometry, the excitations and the setup in AEDT. Use it from the desktop app or
+from Python. It requires AEDT 2025 R2 or later.
 
-PyETK provides a user-friendly interface to set up electronic transformer
-models in Ansys Electronic Desktop (AEDT). You can use this toolkit inside AEDT or launch it
-from a Python console. PyETK leverages the common toolkit library that consists of two
-main parts: a backend and a User Interface (UI).
+.. list-table::
+   :widths: 50 50
 
-- The backend has some common methods for controlling an AEDT session and also an
-  API based on `Flask <https://flask.palletsprojects.com/en/2.3.x/>`_.
+   * - .. image:: https://raw.githubusercontent.com/ansys/ansys-pyetk/main/doc/source/_static/pyetk-toolkit-builder.svg
+          :alt: PyETK desktop app with the core, winding, bobbin and electrical settings
 
-- The UI consists of some common methods for creating a desktop app based on
-  `Pyside6 <https://doc.qt.io/qtforpython-6/quickstart.html>`_.
+       **Set up the transformer in one view**
+     - .. image:: https://raw.githubusercontent.com/ansys/ansys-pyetk/main/doc/source/_static/menu-core.svg
+          :alt: Core panel with supplier, type, model, material and the D1 to D8 dimensions
 
+       **Pick a catalog core or size your own**
+   * - .. image:: https://raw.githubusercontent.com/ansys/ansys-pyetk/main/doc/source/_static/menu-winding-5.svg
+          :alt: Winding table with planar layers per side and their series or parallel connections
 
-Requirements
-~~~~~~~~~~~~
-In addition to the runtime dependencies listed in the installation information, PyETK
-requires AEDT 2025 R2 or later.
+       **Define layers and connections**
+     - .. image:: https://raw.githubusercontent.com/ansys/ansys-pyetk/main/doc/source/_static/planar-transformer.svg
+          :alt: Planar transformer with spiral PCB windings generated in Maxwell 3D
 
+       **Generate the model in Maxwell**
 
-Documentation and issues
-~~~~~~~~~~~~~~~~~~~~~~~~
-Documentation for the latest stable release of PyETK is hosted at
-`PyETK documentation <https://etk.docs.pyansys.com/>`_.
+Get started
+~~~~~~~~~~~
 
-On the repository's `Issues <https://github.com/ansys/ansys-pyetk/issues>`_ page, you can
-create issues to submit questions, report bugs, and request new features.
+Download the installer
+----------------------
 
-Installation
-~~~~~~~~~~~~
-To install PyETK, go to the repository's `Releases <https://github.com/ansys/ansys-pyetk/releases>`__ page
-and download the latest installer for your operating system.
+The easiest way to use the toolkit is the ready-to-run installer. Each
+`release <https://github.com/ansys/ansys-pyetk/releases/latest>`_ includes:
 
-Distributing
-~~~~~~~~~~~~
-This project is vectored to be an open source project. For the time being, feel
-free to distribute it internally, but direct users to visit the repository's
-`Releases <https://github.com/ansys/ansys-pyetk/releases>`__ page.
+* **Windows**: ``PyETK-Installer-Windows.exe``
+* **Ubuntu 22.04**: ``PyETK-Installer-ubuntu_22_04.zip``
+* **Ubuntu 24.04**: ``PyETK-Installer-ubuntu_24_04.zip``
 
-Security
-~~~~~~~~
-Information on how to report vulnerabilities can be found in the
-`Security Policy <https://github.com/ansys/ansys-pyetk/blob/main/SECURITY.md>`__.
+On Windows, run the installer and launch **PyETK** from the Start menu. On Ubuntu, unzip the
+archive, run ``./installer.sh`` and launch **PyETK** from the applications menu. The
+`installation guide <https://etk.docs.pyansys.com/version/stable/getting_started/installation.html>`_
+lists the Linux prerequisites.
+
+Install from PyPI
+-----------------
+
+To use the toolkit from Python, install it with `uv <https://docs.astral.sh/uv/>`_ in a virtual
+environment:
+
+.. code:: bash
+
+   uv venv
+   uv pip install "ansys-pyetk[ui]"   # use "ansys-pyetk" for the backend only
+   uv run python -m ansys.aedt.toolkits.electronic_transformer.run_toolkit   # desktop app
+
+Run from source
+---------------
+
+To modify the toolkit, clone the repository and let `uv <https://docs.astral.sh/uv/>`_ create the
+``.venv`` virtual environment with the development dependencies:
+
+.. code:: bash
+
+   git clone https://github.com/ansys/ansys-pyetk
+   cd ansys-pyetk
+   uv sync --group dev
+
+Launch the desktop app from ``src/ansys/aedt/toolkits/electronic_transformer/run_toolkit.py``:
+
+.. code:: bash
+
+   uv run python src/ansys/aedt/toolkits/electronic_transformer/run_toolkit.py
+
+To run the commands without ``uv run``, activate the environment first with
+``source .venv/bin/activate`` on Linux or ``.venv\Scripts\activate`` on Windows.
+
+See the `documentation <https://etk.docs.pyansys.com/>`_ for the user guide, examples and API
+reference. Report bugs and request features on the `Issues <https://github.com/ansys/ansys-pyetk/issues>`_
+page, or ask questions in the `Ansys Developer forum <https://discuss.ansys.com/>`_.
 
 License
 ~~~~~~~
-This toolkit is licensed under the Apache-2.0 license.
-
-This module makes no commercial claim over Ansys whatsoever. The use of the interactive control
-of this toolkit requires a legally licensed local copy of AEDT. For more information about AEDT,
-visit the `AEDT page <https://www.ansys.com/products/electronics>`_ on the Ansys website.
+Apache-2.0 licensed. Using the toolkit requires a legally licensed copy of AEDT. See
+`SECURITY.md <https://github.com/ansys/ansys-pyetk/blob/main/SECURITY.md>`_ for supported versions and how to report
+vulnerabilities.

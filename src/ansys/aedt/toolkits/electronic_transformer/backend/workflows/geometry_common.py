@@ -241,19 +241,12 @@ class GeometryCommon(GeometryCreatable):
         self.__material.power_ferrite_loss_params.x = material.power_ferrite_loss_params.x
         self.__material.power_ferrite_loss_params.y = material.power_ferrite_loss_params.y
 
-    def set_material(self, material: MaterialProperties):
-        """Set the material to a given object.
-
-        Parameters
-        ----------
-        material : :class:`ansys.aedt.toolkits.electronic_transformer.backend.models.Material`
-            Backend material model to apply.
-        """
+    def _create_material(self, material: MaterialProperties, material_name: str):
+        """Create an AEDT material from the shared material representation."""
         self.set_class_obj_material(material)
-        material_name = self.__material.name + "_pyETK"
-
-        # Creates the material
         mat = self.aedtapp.materials.add_material(material_name)
+        if not mat:
+            raise RuntimeError(f"Failed to create material {material_name}.")
         mat.conductivity = self.__material.conductivity
 
         # Handles the magnetic permeability
@@ -281,6 +274,19 @@ class GeometryCommon(GeometryCreatable):
                 x=self.__material.power_ferrite_loss_params.x,
                 y=self.__material.power_ferrite_loss_params.y,
             )
+
+        return mat
+
+    def set_material(self, material: MaterialProperties):
+        """Set the material to a given object.
+
+        Parameters
+        ----------
+        material : :class:`ansys.aedt.toolkits.electronic_transformer.backend.models.Material`
+            Backend material model to apply.
+        """
+        material_name = material.name + "_pyETK"
+        self._create_material(material, material_name)
 
         # Assign material to objects
         self.aedtapp.assign_material(assignment=self.__objects_list, material=material_name)
