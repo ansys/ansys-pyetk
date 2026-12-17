@@ -36,7 +36,7 @@ class TestDataManager:
     def test_init(self):
         """Test DataManager initialization."""
         dm = DataManager()
-        assert dm.supported_json == "0.2.0"
+        assert dm.supported_json == "0.3.0"
         assert dm.minimum_json == "0.1.0"
         assert dm.properties is not None
         assert dm.gui_properties is not None
@@ -89,7 +89,7 @@ class TestDataManager:
 
         # Verify structure
         assert "json_version" in result
-        assert result["json_version"] == "0.2.0"
+        assert result["json_version"] == "0.3.0"
 
         assert "core" in result
         assert result["core"]["supplier"] == "TDK"
@@ -505,6 +505,19 @@ class TestDataManager:
 
         assert ".json version 0.0.1 Not Supported" == result
 
+    @pytest.mark.parametrize("version", ["0.10.0", "invalid", "0.2"])
+    def test_format_input_version_rejects_future_or_malformed_versions(self, version):
+        dm = DataManager()
+        assert dm._format_input_version({"json_version": version}) == f".json version {version} Not Supported"
+
+    def test_import_data_rejects_future_json_version(self, tmp_path):
+        dm = DataManager()
+        path = tmp_path / "future.json"
+        path.write_text(json.dumps({"json_version": "0.10.0"}))
+        message, valid = dm._import_data_from_json(path)
+        assert message == ".json version 0.10.0 Not Supported"
+        assert valid is False
+
     def test_format_input_version_legacy_act(self):
         """Test branch: if "json_version" not in data.keys()."""
         dm = DataManager()
@@ -526,6 +539,15 @@ class TestDataManager:
 
         result = dm._format_input_version(data)
         assert result == "Working with .json version: 0.2.0"
+
+    def test_import_current_litz_version(self):
+        dm = DataManager()
+        path = Path(__file__).parent / "versioned_json" / "v0_3_0" / "EI_planar_rectangular.json"
+        message, valid = dm._import_data_from_json(path)
+        assert valid
+        assert message == "Working with .json version: 0.3.0"
+        assert dm.gui_properties.winding.conductor_type == "Litz Rectangular"
+        assert dm.gui_properties.winding.layers_definition["layer_1"]["strand_number"] == 10
 
     def test_format_input_version_with_number_segments(self):
         """Test that number_segments in core and settings is read correctly from v0.2.0 JSON."""
