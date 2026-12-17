@@ -32,7 +32,6 @@ classifiers = [
 dependencies = [
     "ansys-aedt-toolkits-common",
     "flask",
-    "pyaedt",
 ]
 
 [project.optional-dependencies]
