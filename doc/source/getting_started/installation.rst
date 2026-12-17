@@ -87,7 +87,7 @@ To install both the backend and UI methods:
 
 .. code:: bash
 
-    pip install ansys-pyetk[all]
+    pip install "ansys-pyetk[ui]"
 
 To install only the backend methods:
 
@@ -112,7 +112,7 @@ You can install PyETK in developer mode with only these few lines of code:
    cd ansys-pyetk
    python -m pip install -U pip uv
    uv venv
-   uv pip install -e .
+   uv pip install -e ".[ui]"
 
 To run PyEDT, use this command:
 
