@@ -118,7 +118,6 @@ source = { editable = "." }
 dependencies = [
     { name = "ansys-aedt-toolkits-common" },
     { name = "flask" },
-    { name = "pyaedt" },
 ]
 
 [package.optional-dependencies]
@@ -184,7 +183,6 @@ tests = [
 requires-dist = [
     { name = "ansys-aedt-toolkits-common" },
     { name = "flask" },
-    { name = "pyaedt" },
     { name = "pyinstaller", marker = "extra == 'freeze'" },
     { name = "pyside6-essentials", marker = "extra == 'freeze'" },
     { name = "pyside6-essentials", marker = "extra == 'ui'" },
