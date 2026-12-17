@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 #
-# Copyright (C) 2023 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2023 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 #
 #
@@ -15,7 +15,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-
 
 import os
 import sys
@@ -37,6 +36,9 @@ from ansys.aedt.toolkits.common.ui.logger_handler import logger
 
 # Common windows
 from ansys.aedt.toolkits.common.ui.main_window.main_window_layout import MainWindowLayout
+from ansys.aedt.toolkits.common.ui.models import UIProperties
+from ansys.aedt.toolkits.common.ui.models import general_settings
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 from PySide6.QtWidgets import QMainWindow
 
@@ -68,10 +70,27 @@ if properties.high_resolution:
 properties.version = __version__
 
 
+def configure_theme(app: QApplication, toolkit_properties: UIProperties) -> None:
+    """Set the toolkit theme to match the system color scheme."""
+    theme = os.getenv("AEDT_TOOLKIT_THEME")
+    if not theme:
+        color_scheme = app.styleHints().colorScheme()
+        if color_scheme == Qt.ColorScheme.Dark:
+            theme = "synopsys_dark.json"
+        elif color_scheme == Qt.ColorScheme.Light:
+            theme = "synopsys_light.json"
+        else:
+            return
+
+    toolkit_properties.theme = theme
+    general_settings.theme = theme
+
+
 class ApplicationWindow(QMainWindow, Frontend):
     def __init__(self):
         super().__init__()
 
+        configure_theme(QApplication.instance(), properties)
         self.thread = None
         self.properties = properties
 
