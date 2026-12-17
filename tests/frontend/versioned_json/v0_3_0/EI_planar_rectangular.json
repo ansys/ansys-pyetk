@@ -1,0 +1,61 @@
+{
+  "json_version": "0.3.0",
+  "core": {
+    "supplier": "Ferroxcube",
+    "type": "EI",
+    "model": "E14/3.5/5R",
+    "material": "3F3",
+    "dimensions": {"D_1": 14.0, "D_2": 11.0, "D_3": 3.0, "D_4": 3.66, "D_5": 2.16, "D_6": 5.0, "D_7": 0.8, "D_8": 1.8},
+    "airgap": {"define_airgap": false, "airgap_on_leg": "None", "airgap_value": 0.0},
+    "number_segments": 0
+  },
+  "winding": {
+    "layer_type": "Planar",
+    "layer_spacing": 0.0,
+    "top_margin": 0.0,
+    "side_margin": 0.0,
+    "layers": {
+      "layer_1": {
+        "conductor": {
+          "draw_skin_layers": false,
+          "material": "Copper",
+          "type": "Litz Rectangular",
+          "width": 0.81,
+          "height": 0.7,
+          "strand_diameter": 0.1,
+          "strand_number": 10
+        },
+        "turns": {"quantity": 3, "spacing": "top", "distance": 0.3},
+        "segments_number": 8
+      }
+    }
+  },
+  "bobbin": {"draw_bobbin": true, "board_thickness": 0.2, "material": "material_bobbin"},
+  "circuit": {
+    "connections": {"1": {"1": "Layer"}},
+    "side_loads": [0.000001],
+    "excitation": {"type": "voltage", "value": 1.0}
+  },
+  "settings": {
+    "analysis_setup": {
+      "adaptive_frequency": 500000.0,
+      "frequency_sweep": {
+        "frequency_sweep": true,
+        "samples": 3,
+        "scale": "Logarithmic",
+        "start_frequency": 1000.0,
+        "stop_frequency": 1000000.0
+      },
+      "number_passes": 5,
+      "percentage_error": 1.0
+    },
+    "full_model": false,
+    "region_offset": 50.0,
+    "number_segments": 8
+  },
+  "materials": {
+    "Copper": {"conductivity": 58000000.0, "mur": 1, "epsr": 1},
+    "3F3": {"conductivity": 0.5, "mur": 1},
+    "material_bobbin": {"mur": 1, "epsr": 4}
+  }
+}

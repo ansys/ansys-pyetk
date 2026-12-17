@@ -81,7 +81,7 @@ environment:
 .. code:: bash
 
    uv venv
-   uv pip install ansys-pyetk
+   uv pip install "ansys-pyetk[ui]"   # use "ansys-pyetk" for the backend only
    uv run python -m ansys.aedt.toolkits.electronic_transformer.run_toolkit   # desktop app
 
 Run from source
