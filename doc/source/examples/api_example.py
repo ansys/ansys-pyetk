@@ -41,7 +41,7 @@ toolkit_api = ToolkitBackend()
 
 # ## Set common properties
 toolkit_api.properties.non_graphical = False
-toolkit_api.properties.aedt_version = "2026.1"
+toolkit_api.properties.aedt_version = "2027.1"
 
 # ## Define the JSON path
 json_file_name = "RM_wound_circular.json"
