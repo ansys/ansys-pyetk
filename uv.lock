@@ -69,16 +69,16 @@ wheels = [
 
 [[package]]
 name = "ansys-aedt-toolkits-common"
-version = "0.16.3"
+version = "0.18.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ansys-tools-common" },
     { name = "pyaedt" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6b/b6/4556dab92dd294d9b3001baf4ffb4fb76d55f4a40b241170825d83e27fde/ansys_aedt_toolkits_common-0.16.3.tar.gz", hash = "sha256:85f8b3340f7d68405cae141619f9a5ee4ba491e75374f8cea583a4f8bb60dae4", size = 234426, upload-time = "2026-09-10T12:39:44.906Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c6/a9/433554d8018836ccaf322ebb5bba88bcbc4b1ac6655002c148a06988b808/ansys_aedt_toolkits_common-0.18.0.tar.gz", hash = "sha256:357ee7b1bf00ca327d0ed33cda54fe803990a4e3a7f44c1e14a9bb16843e8fbf", size = 237373, upload-time = "2026-12-02T11:28:12.447Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/dc/82/b846b58070b1d9f8763ee6ac655fd8ed2dadfdd1b5138439fde4ab201bef/ansys_aedt_toolkits_common-0.16.3-py3-none-any.whl", hash = "sha256:398ae7ffdd720e7291ebe61c78997adf93e39efc446b1c91e3b5ab031c1ac5ad", size = 331119, upload-time = "2026-09-10T12:39:43.427Z" },
+    { url = "https://files.pythonhosted.org/packages/47/26/2b079bad302b0bdf561bfd61d436e44895b36f0cc21f75a3821b5a36e2ba/ansys_aedt_toolkits_common-0.18.0-py3-none-any.whl", hash = "sha256:bac3170f887d52f452f7018a7c3b87a4cf0394fbff08b279d95eaa2d909c011b", size = 333531, upload-time = "2026-12-02T11:28:10.652Z" },
 ]
 
 [[package]]
@@ -1515,7 +1515,7 @@ wheels = [
 
 [[package]]
 name = "pyaedt"
-version = "1.10.0"
+version = "1.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ansys-tools-common" },
@@ -1530,9 +1530,9 @@ dependencies = [
     { name = "tomli-w" },
     { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e4/38/4c31b3dd5876bf02b815484a06f214caa1b41ec8920e2d90fd7d76e239db/pyaedt-1.10.0.tar.gz", hash = "sha256:0eb9d202322fed3c610a3e03cc99a85714747f55c31a72c66ccd14259a8f0853", size = 28498247, upload-time = "2026-11-15T07:22:28.423Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/23/25/eb2c3cb688b8bc5922e9fdbbdac4c23e74bed57bd775149daf3bf74a4dd8/pyaedt-1.12.0.tar.gz", hash = "sha256:19bf40d3f54dbb29b0638d8bdcf749721e5d73357878df85d5ff3479b2d90d1b", size = 31099358, upload-time = "2026-12-18T06:38:57.345Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f7/8e/350aac70948a2820bf5cd338ba4f3926ba0fa50cee7965f17400c45f8a87/pyaedt-1.10.0-py3-none-any.whl", hash = "sha256:5f95177bae757b0107780f15641c775a0d138ee533bb2a83b2e737c7e2ba75fc", size = 8732961, upload-time = "2026-11-15T07:22:25.224Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/eb/ecfd87ed31836e8169d0cbeba830fa97077491ee7f86c17765191e662f82/pyaedt-1.12.0-py3-none-any.whl", hash = "sha256:c5a784c238faaab2dc6b49985f1277bcd0b491e7423f774b270c43a35e89f27e", size = 11243949, upload-time = "2026-12-18T06:38:53.979Z" },
 ]
 
 [[package]]
