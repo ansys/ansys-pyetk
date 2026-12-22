@@ -9,6 +9,125 @@ This document contains the release notes for the project.
 
 .. towncrier release notes start
 
+`0.6.0 <https://github.com/ansys/ansys-pyetk/releases/tag/v0.6.0>`_ - December 22, 2026
+=======================================================================================
+
+.. tab-set::
+
+
+  .. tab-item:: Added
+
+    .. list-table::
+        :header-rows: 0
+        :widths: auto
+
+        * - Add Litz backend and JSON validation
+          - `#470 <https://github.com/ansys/ansys-pyetk/pull/470>`_
+
+        * - Add Litz frontend controls and JSON import
+          - `#471 <https://github.com/ansys/ansys-pyetk/pull/471>`_
+
+        * - Add UI dependencies as optional
+          - `#473 <https://github.com/ansys/ansys-pyetk/pull/473>`_
+
+
+  .. tab-item:: Fixed
+
+    .. list-table::
+        :header-rows: 0
+        :widths: auto
+
+        * - Preserve the Selected AEDT Session when Creating Transformers
+          - `#449 <https://github.com/ansys/ansys-pyetk/pull/449>`_
+
+        * - Dark mode by matching PyETK theme to system color scheme
+          - `#463 <https://github.com/ansys/ansys-pyetk/pull/463>`_
+
+
+  .. tab-item:: Documentation
+
+    .. list-table::
+        :header-rows: 0
+        :widths: auto
+
+        * - Add animated banner and screenshots to README
+          - `#472 <https://github.com/ansys/ansys-pyetk/pull/472>`_
+
+
+  .. tab-item:: Dependencies
+
+    .. list-table::
+        :header-rows: 0
+        :widths: auto
+
+        * - Bump mistune from 3.3.3 to 3.3.4
+          - `#436 <https://github.com/ansys/ansys-pyetk/pull/436>`_
+
+        * - Bump https://github.com/astral-sh/ruff-pre-commit from v0.17.4 to 0.17.5 in the pre-commit group
+          - `#437 <https://github.com/ansys/ansys-pyetk/pull/437>`_
+
+        * - Bump the python-dependencies group with 4 updates
+          - `#438 <https://github.com/ansys/ansys-pyetk/pull/438>`_
+
+        * - Bump pyaedt from 1.9.0 to 1.10.0
+          - `#439 <https://github.com/ansys/ansys-pyetk/pull/439>`_
+
+        * - Bump the pre-commit group with 2 updates
+          - `#445 <https://github.com/ansys/ansys-pyetk/pull/445>`_
+
+        * - Bump the github-actions group with 12 updates
+          - `#446 <https://github.com/ansys/ansys-pyetk/pull/446>`_
+
+        * - Bump the python-dependencies group with 3 updates
+          - `#447 <https://github.com/ansys/ansys-pyetk/pull/447>`_, `#458 <https://github.com/ansys/ansys-pyetk/pull/458>`_
+
+        * - Bump the github-actions group with 11 updates
+          - `#457 <https://github.com/ansys/ansys-pyetk/pull/457>`_
+
+        * - Bump the github-actions group across 1 directory with 2 updates
+          - `#461 <https://github.com/ansys/ansys-pyetk/pull/461>`_
+
+        * - Increase ansys actions to v11.2.2
+          - `#464 <https://github.com/ansys/ansys-pyetk/pull/464>`_
+
+        * - Bump tornado from 6.5.9 to 6.6.1
+          - `#466 <https://github.com/ansys/ansys-pyetk/pull/466>`_
+
+        * - Bump pillow from 12.3.0 to 13.0.0
+          - `#467 <https://github.com/ansys/ansys-pyetk/pull/467>`_
+
+        * - Bump soupsieve from 2.9 to 4.0
+          - `#468 <https://github.com/ansys/ansys-pyetk/pull/468>`_
+
+        * - Bump the python-dependencies group across 1 directory with 8 updates
+          - `#476 <https://github.com/ansys/ansys-pyetk/pull/476>`_
+
+        * - Bump the pre-commit group with 3 updates
+          - `#477 <https://github.com/ansys/ansys-pyetk/pull/477>`_
+
+
+  .. tab-item:: Maintenance
+
+    .. list-table::
+        :header-rows: 0
+        :widths: auto
+
+        * - Update CHANGELOG for v0.5.0
+          - `#435 <https://github.com/ansys/ansys-pyetk/pull/435>`_
+
+        * - Freeze hook versions in the \`\`.pre-commit-config.yaml\`\` file
+          - `#450 <https://github.com/ansys/ansys-pyetk/pull/450>`_
+
+        * - Reduce Dependencies and Installer Size by not Importing Unused Libraries
+          - `#452 <https://github.com/ansys/ansys-pyetk/pull/452>`_
+
+        * - Add support for python 3.15. deprecate 3.10 and 3.11
+          - `#453 <https://github.com/ansys/ansys-pyetk/pull/453>`_
+
+        * - Leverage 27R1 by default and extra changes
+          - `#475 <https://github.com/ansys/ansys-pyetk/pull/475>`_
+
+
 `0.5.0 <https://github.com/ansys/ansys-pyetk/releases/tag/v0.5.0>`_ - November 19, 2026
 =======================================================================================
 
