@@ -4,12 +4,12 @@ import math
 from pathlib import Path
 import sys
 
-from PySide6.QtCore import QThread
-from PySide6.QtCore import Qt
-from PySide6.QtCore import Signal
 from PySide6.QtCore import QLocale
-
+from PySide6.QtCore import Qt
+from PySide6.QtCore import QThread
+from PySide6.QtCore import Signal
 from PySide6.QtGui import QDoubleValidator
+from PySide6.QtGui import QIntValidator
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QAbstractItemView
 from PySide6.QtWidgets import QCheckBox
@@ -18,34 +18,35 @@ from PySide6.QtWidgets import QFileDialog
 from PySide6.QtWidgets import QGraphicsPixmapItem
 from PySide6.QtWidgets import QGraphicsScene
 from PySide6.QtWidgets import QGraphicsView
+from PySide6.QtWidgets import QGridLayout
 from PySide6.QtWidgets import QGroupBox
 from PySide6.QtWidgets import QHBoxLayout
 from PySide6.QtWidgets import QLabel
 from PySide6.QtWidgets import QLineEdit
 from PySide6.QtWidgets import QMessageBox
 from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QStyledItemDelegate
 from PySide6.QtWidgets import QTreeWidget
 from PySide6.QtWidgets import QTreeWidgetItem
 from PySide6.QtWidgets import QWidget
-from PySide6.QtWidgets import QStyledItemDelegate
-from PySide6.QtGui import QIntValidator
 
-from ansys.aedt.toolkits.electronic_transformer.ui.common.database_manager import database_manager
-# Default user interface properties
-from ansys.aedt.toolkits.electronic_transformer.ui.models import fe_properties
-from ansys.aedt.toolkits.electronic_transformer.ui.models import gui_properties
-from ansys.aedt.toolkits.electronic_transformer.ui.models import GUIProperties
-from ansys.aedt.toolkits.electronic_transformer.ui.common.data_manager import MissingWindingMaterialError
-from ansys.aedt.toolkits.electronic_transformer.ui.common.data_manager import data_manager
-from ansys.aedt.toolkits.electronic_transformer.ui.common.units_and_scales import freq_units
-from ansys.aedt.toolkits.electronic_transformer.ui.common.units_and_scales import freq_scale
-from ansys.aedt.toolkits.electronic_transformer.ui.common.units_and_scales import scale_units
-# from ansys.aedt.toolkits.electronic_transformer.ui.workflows.ui_validation import Validation
-from ansys.aedt.toolkits.electronic_transformer.common.validation import Validation
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import CONDUCTOR_LABELS
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import LITZ_TYPES
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import RECTANGULAR_TYPES
 
+# from ansys.aedt.toolkits.electronic_transformer.ui.workflows.ui_validation import Validation
+from ansys.aedt.toolkits.electronic_transformer.common.validation import Validation
+from ansys.aedt.toolkits.electronic_transformer.ui.common.data_manager import MissingWindingMaterialError
+from ansys.aedt.toolkits.electronic_transformer.ui.common.data_manager import data_manager
+from ansys.aedt.toolkits.electronic_transformer.ui.common.database_manager import database_manager
+from ansys.aedt.toolkits.electronic_transformer.ui.common.units_and_scales import freq_scale
+from ansys.aedt.toolkits.electronic_transformer.ui.common.units_and_scales import freq_units
+from ansys.aedt.toolkits.electronic_transformer.ui.common.units_and_scales import scale_units
+from ansys.aedt.toolkits.electronic_transformer.ui.models import GUIProperties
+
+# Default user interface properties
+from ansys.aedt.toolkits.electronic_transformer.ui.models import fe_properties
+from ansys.aedt.toolkits.electronic_transformer.ui.models import gui_properties
 from ansys.aedt.toolkits.electronic_transformer.ui.windows.main.main_column import Ui_LeftColumn
 from ansys.aedt.toolkits.electronic_transformer.ui.windows.main.main_page import Ui_Geometry
 
@@ -59,7 +60,8 @@ else:
 
 class WindingTreeDelegate(QStyledItemDelegate):
     """Need to use this to apply validators to the QTreeWidget used for winding configuration,
-    as it doesn't support them by default."""
+    as it doesn't support them by default.
+    """
 
     def createEditor(self, parent, option, index):
         column_index = index.column()
@@ -67,9 +69,9 @@ class WindingTreeDelegate(QStyledItemDelegate):
 
         # Specify which cells in tree are locked
         # Set winding column to locked
-        if column_index in (0, 2, 4):
+        if column_index in (0, 2, 5):
             return None
-        if is_parent:
+        if is_parent or (column_index == 4 and index.data(Qt.UserRole)):
             return None
 
         # Specify which cells in tree can be modified
@@ -79,6 +81,8 @@ class WindingTreeDelegate(QStyledItemDelegate):
         else:
             dv = QDoubleValidator(editor)
             dv.setLocale(QLocale.c())
+            if column_index in (4, 6):
+                dv.setBottom(0.0)
             editor.setValidator(dv)
         return editor
 
@@ -94,7 +98,6 @@ class CreateGeometryThread(QThread):
             selected_project (str): The selected project.
             selected_design (str): The selected design.
         """
-
         super().__init__()
         self.geometry_menu = app
         self.main_window = app.main_window
@@ -195,7 +198,7 @@ class GeometryMenu(object):
         self.custom_core.toggled.connect(self._validate_core_dimensions_live)
 
         # ───────────────────────────────
-        # Bobbin and Margin
+        # Margin and Bobbin
         # ───────────────────────────────
         # Assign instance variable
         self.bobbin_groupbox = self.geometry_menu_widget.findChild(QGroupBox, "bobbin_groupbox")
@@ -253,6 +256,15 @@ class GeometryMenu(object):
         self.strand_diameter = self.geometry_menu_widget.findChild(QLineEdit, "strand_diameter")
         self.strand_number_label = self.geometry_menu_widget.findChild(QLabel, "strand_number_label")
         self.strand_number = self.geometry_menu_widget.findChild(QLineEdit, "strand_number")
+        self.strand_containers = [
+            self.geometry_menu_widget.findChild(QWidget, name)
+            for name in ("height_row_placeholder", "strand_row_placeholder", "height_field_container",
+                         "strand_count_field_container")
+        ]
+        for container in self.strand_containers:
+            policy = container.sizePolicy()
+            policy.setRetainSizeWhenHidden(True)
+            container.setSizePolicy(policy)
         for field in (self.conductor_dimension, self.conductor_height):
             field.editingFinished.connect(self._conductor_dimensions_changed)
         for field in (self.strand_diameter, self.strand_number):
@@ -270,7 +282,6 @@ class GeometryMenu(object):
         self.build_combo = self.geometry_menu_widget.findChild(QComboBox, "build_combo")
 
         self.connections_tree_widget = self.geometry_menu_widget.findChild(QTreeWidget, "connections_tree_widget")
-        self.layer_spacing = self.geometry_menu_widget.findChild(QLineEdit, "layer_spacing")
         self.series = self.geometry_menu_widget.findChild(QPushButton, "series")
         self.parallel = self.geometry_menu_widget.findChild(QPushButton, "parallel")
         self.ungroup = self.geometry_menu_widget.findChild(QPushButton, "ungroup")
@@ -286,9 +297,6 @@ class GeometryMenu(object):
         self._turn_number = 15
         self._default_side_load = 1e-6
         self._segments_number = 8
-
-        # Populate UI with default values
-        self.layer_spacing.setText(str(self.gui_properties.winding.layer_spacing))
 
         # Connect UI event signals (callbacks) to their corresponding slots (methods)
         self.add_winding.clicked.connect(self._add_winding)
@@ -554,7 +562,6 @@ class GeometryMenu(object):
 
     def setup(self):
         """Set up the geometry menu."""
-
         self.new_button = self.geometry_menu_widget.findChild(QPushButton, "New_button")
         self.new_button.clicked.connect(self.geometry_button_clicked)
 
@@ -640,7 +647,6 @@ class GeometryMenu(object):
 
     def _update_core_types(self):
         """Extract core types from ``cores_database`` and populate the core type combo box."""
-
         self._update_core_info()
 
         self.type_combo.blockSignals(True)
@@ -683,11 +689,11 @@ class GeometryMenu(object):
     def _update_core_dimensions(self, core_data=None):
         """Show only the core dimension fields needed for the selected core model.
 
-            This method updates fields with their corresponding values, which can be from the model
-            or a JSON file that contains custom values. It hides any unused dimension fields and
-            shows the nominal value as a reference next to any custom one.
-            Args:
-                core_data (dict, optional): A dictionary containing core data. Defaults to ``None``.
+        This method updates fields with their corresponding values, which can be from the model
+        or a JSON file that contains custom values. It hides any unused dimension fields and
+        shows the nominal value as a reference next to any custom one.
+        Args:
+            core_data (dict, optional): A dictionary containing core data. Defaults to ``None``.
         """
         self._update_core_info()
 
@@ -848,21 +854,27 @@ class GeometryMenu(object):
     def _update_build(self):
         """Manage the UI display based on the selected build, either ``Wound`` or ``Planar``.
         Planar components can only be constructed with rectangular solid or Litz wire. Wound components can be
-        constructed from solid rectangular and circular, or Litz wire."""
-
+        constructed from solid rectangular and circular, or Litz wire.
+        """
         header_item = self.winding_tree_widget.headerItem()
         planar = self.build_combo.currentIndex() == 1
         self._restrict_conductor_types(planar)
+        self.winding_tree_widget.setColumnHidden(6, not planar)
+        self.winding_tree_widget.setColumnHidden(4, planar)
+        grid = self.geometry_menu_widget.findChild(QGridLayout, "gridLayout_3")
+        grid.setRowMinimumHeight(3, self.bobbin_board_thickness.sizeHint().height())
+        grid.setColumnMinimumWidth(0, self.bobbin_label.minimumWidth())
+        self.bobbin_label.setVisible(not planar)
+        self.bobbin_board_thickness.setVisible(not planar)
 
         if planar:
-            self.bobbin_label.setText("Board Thickness, (mm)")
-            self.bobbin_groupbox.setTitle("Board and Margin")
-            self.bobbin_checkbox.setText("Include Board")
-            header_item.setText(3, "Turn Spacing\n(mm)")
+            self.bobbin_groupbox.setTitle("Margin")
+            self.bobbin_checkbox.setText("Include Insulation")
+            header_item.setText(3, "Turn\nSpacing (mm)")
 
         else:
             self.bobbin_label.setText("Bobbin Thickness, (mm)")
-            self.bobbin_groupbox.setTitle("Bobbin and Margin")
+            self.bobbin_groupbox.setTitle("Margin and Bobbin")
             self.bobbin_checkbox.setText("Include Bobbin")
             header_item.setText(3, "Insulation\n(mm)")
 
@@ -911,30 +923,41 @@ class GeometryMenu(object):
 
     def _populate_winding_tree(self):
         """Populate the winding tree with initial headings and sizes."""
-
         headers = [
             "",
             "Turns",
             "",
-            "Cond_Insulation",
+            "Insulation\n(mm)",
+            "Layer\nSpacing (mm)",
             "Side Load",
+            "Dielectric\nThickness (mm)",
         ]
 
         self.winding_tree_widget.setHeaderLabels(headers)
         self.winding_tree_widget.setColumnHidden(2, True)
-        self.winding_tree_widget.setColumnHidden(4, True)
+        self.winding_tree_widget.setColumnHidden(5, True)
+        self.winding_tree_widget.setColumnHidden(6, self.build_combo.currentText() != "Planar")
+        self.winding_tree_widget.setColumnHidden(4, self.build_combo.currentText() == "Planar")
+        self.winding_tree_widget.headerItem().setToolTip(
+            4, "Gap after this layer; ignored for the final layer."
+        )
+        self.winding_tree_widget.headerItem().setToolTip(6, "Dielectric thickness beneath this layer.")
 
         # Set header size to display two rows in title
         hdr = self.winding_tree_widget.header()
         hdr.setDefaultAlignment(Qt.AlignCenter)
         hdr.setFixedHeight(50)
+        hdr.setStretchLastSection(False)
+        hdr.moveSection(hdr.visualIndex(4), hdr.visualIndex(3))
 
         # Hard wired column widths...
-        self.winding_tree_widget.setColumnWidth(0, 120)  # Layer label
+        self.winding_tree_widget.setColumnWidth(0, 120 - (hdr.fontMetrics().horizontalAdvance("0") + 1) // 2)
         self.winding_tree_widget.setColumnWidth(1, 40)  # Turns
         self.winding_tree_widget.setColumnWidth(2, 110)  # Cond Size
-        self.winding_tree_widget.setColumnWidth(3, 95)  # Turn Spacing / Wire Insulation
-        self.winding_tree_widget.setColumnWidth(4, 40)  # Side Load
+        self.winding_tree_widget.setColumnWidth(3, 87)  # Turn Spacing / Wire Insulation
+        self.winding_tree_widget.setColumnWidth(4, 87)  # Spacing after layer
+        self.winding_tree_widget.setColumnWidth(5, 40)  # Side Load
+        self.winding_tree_widget.setColumnWidth(6, 98)  # Board thickness
 
         self._conductor_type_changed()
 
@@ -945,6 +968,7 @@ class GeometryMenu(object):
         new_winding = QTreeWidgetItem(
             [
                 "Side" + str(next_side_index),
+                "",
                 "",
                 "",
                 "",
@@ -1013,6 +1037,8 @@ class GeometryMenu(object):
         self.conductor_dimension_label.setText(dimension_label)
         self.conductor_height.setVisible(rectangular)
         litz = conductor_type in LITZ_TYPES
+        for container in self.strand_containers:
+            container.setVisible(litz)
         for field in (self.strand_diameter_label, self.strand_diameter, self.strand_number_label, self.strand_number):
             field.setVisible(litz)
             field.setEnabled(winding is not None)
@@ -1158,9 +1184,20 @@ class GeometryMenu(object):
                 self.winding_tree_widget.blockSignals(True)
                 item.setText(3, str(insulation))
                 self.winding_tree_widget.blockSignals(False)
-
             elif column == 4:
+                spacing_after = float(item.text(4))
+                data["spacing_after"] = spacing_after
+                self.winding_tree_widget.blockSignals(True)
+                item.setText(4, str(spacing_after))
+                self.winding_tree_widget.blockSignals(False)
+            elif column == 5:
                 return
+            elif column == 6:
+                thickness = float(item.text(6))
+                data["insulation_thickness"] = thickness
+                self.winding_tree_widget.blockSignals(True)
+                item.setText(6, str(thickness))
+                self.winding_tree_widget.blockSignals(False)
 
         elif row_type == "Winding":
             return
@@ -1169,6 +1206,22 @@ class GeometryMenu(object):
 
         if row_type == "Layer":
             self.gui_properties.winding.layers_definition = self._update_layers_definition()
+
+    def _update_layer_spacing_display(self):
+        """Mark the last layer's unused spacing while retaining its stored value."""
+        tree = self.winding_tree_widget
+        layers = []
+        for side_index in range(tree.topLevelItemCount()):
+            side = tree.topLevelItem(side_index)
+            layers.extend(side.child(index) for index in range(side.childCount()))
+        signals_blocked = tree.blockSignals(True)
+        final_layer = max(layers, key=lambda layer: int(layer.data(0, Qt.UserRole)["id"])) if layers else None
+        for layer in layers:
+            is_last = layer is final_layer
+            spacing = layer.data(0, Qt.UserRole)["spacing_after"]
+            layer.setData(4, Qt.UserRole, is_last)
+            layer.setText(4, "--" if is_last else str(spacing))
+        tree.blockSignals(signals_blocked)
 
     def _add_layer(self):
         """Add a new layer to the selected winding and update the corresponding connection tree.
@@ -1180,7 +1233,6 @@ class GeometryMenu(object):
           new top-level layer row.
         - If one top-level row exists, the ``update_connections_def()`` method is run.
         """
-
         # Get the selected winding or parent winding of selected layer
         current_row = self.winding_tree_widget.currentItem()
         current_winding = current_row
@@ -1198,6 +1250,8 @@ class GeometryMenu(object):
             "id": new_layer_id,
             "turns": self._turn_number,
             "insulation": self._insulation_thickness,
+            "spacing_after": self.gui_properties.winding.layer_spacing,
+            "insulation_thickness": 0.1,
         }
 
         self.winding_tree_widget.blockSignals(True)
@@ -1209,7 +1263,9 @@ class GeometryMenu(object):
                 str(layer_data["turns"]),
                 "",
                 str(layer_data["insulation"]),
+                str(layer_data["spacing_after"]),
                 "",
+                str(layer_data["insulation_thickness"]),
             ]
         )
 
@@ -1217,6 +1273,7 @@ class GeometryMenu(object):
         new_layer.setData(0, Qt.UserRole, layer_data)
 
         current_winding.addChild(new_layer)
+        self._update_layer_spacing_display()
 
         self.winding_tree_widget.expandItem(current_winding)
         self.winding_tree_widget.setCurrentItem(new_layer)
@@ -1317,6 +1374,7 @@ class GeometryMenu(object):
 
         # Reduce layer number by 1 for layers above removed layer and return id_map old->new
         layer_id_remap = self._reduce_layer_id(removed_layer_id)
+        self._update_layer_spacing_display()
         winding_tree.blockSignals(False)
 
         # Update layer number in stashed connection payloads (conn_saved or conn_wip).
@@ -1364,7 +1422,6 @@ class GeometryMenu(object):
 
     def _delete_side(self):
         """Deletes a side and any containing layers from winding group then updates stored connections and properties"""
-
         winding_tree = self.winding_tree_widget
         side_item = winding_tree.currentItem()
 
@@ -1424,7 +1481,8 @@ class GeometryMenu(object):
 
     def _reduce_layer_id(self, removed_layer_id: int):
         """Reduce layer id by 1 for all layers above removed layer.
-         Return old to new id_map."""
+        Return old to new id_map.
+        """
         tree = self.winding_tree_widget
         id_map = {str(removed_layer_id):None}
 
@@ -1491,7 +1549,9 @@ class GeometryMenu(object):
 
     def _update_loads_definition(self):
         """Retrieve loads from ``UserRole`` and construct the side loads definition.
-        Returns:
+
+        Returns
+        -------
             list: A list of side loads for the backend.
         """
         loads = []
@@ -1506,7 +1566,9 @@ class GeometryMenu(object):
 
     def selected_rows(self):
         """Get a list of selected rows from the connections tree.
-        Returns:
+
+        Returns
+        -------
             list: A list of selected rows.
         """
         selected_rows = []
@@ -1520,7 +1582,6 @@ class GeometryMenu(object):
 
     def _next_connection_key_index(self):
         """Find the next index for connection number"""
-
         existing_connections = [self.gui_properties.winding.connections_definition]
         current_max_index = 0
 
@@ -1543,7 +1604,6 @@ class GeometryMenu(object):
 
     def _commit_connection_to_UserData(self, payload):
         """Update UserData with valid connection"""
-
         # Get the next free index
         next_free_index = self._next_connection_key_index()
 
@@ -1677,7 +1737,6 @@ class GeometryMenu(object):
             self.update_connections_def()
 
     def _disconnect(self):
-
         """Remove selected series or parallel connections by promoting their children."""
         selected = self.selected_rows()
 
@@ -1712,7 +1771,9 @@ class GeometryMenu(object):
         Args:
             key (str): The key of the definition.
             value (str or dict): The value of the definition.
-        Returns:
+
+        Returns
+        -------
             dict: The payload dictionary.
         """
         if value == "Layer":
@@ -1727,7 +1788,9 @@ class GeometryMenu(object):
         """Get the UI display text for a given layer, series, or parallel dictionary.
         Args:
             payload (dict): The payload dictionary.
-        Returns:
+
+        Returns
+        -------
             str: The UI display text.
         """
         row_type = payload.get("type")
@@ -1746,7 +1809,9 @@ class GeometryMenu(object):
         """Get a ``QTreeWidgetItem`` for a given layer, series, or parallel dictionary.
         Args:
             payload (dict): The payload dictionary.
-        Returns:
+
+        Returns
+        -------
             QTreeWidgetItem: The tree widget item.
         """
         item = QTreeWidgetItem([self._connection_to_label(payload)])
@@ -1765,8 +1830,6 @@ class GeometryMenu(object):
         Args:
             merge (bool, optional): Whether to merge with existing definitions. Defaults to ``True``.
         """
-
-
         # Recursive function to help construct connection dict
         def export(payload):
             """Recursively convert payload into correct dict format for connections_definition."""
@@ -1870,7 +1933,9 @@ class GeometryMenu(object):
 
     def _update_layer_side_definition(self):
         """Extract the layer-to-side mapping from the winding tree's ``UserRole``.
-        Returns:
+
+        Returns
+        -------
             dict: The layer-to-side mapping.
         """
         if not self.gui_properties.winding.layer_side_definition:
@@ -1899,10 +1964,11 @@ class GeometryMenu(object):
 
     def _update_layers_definition(self):
         """Extract ``UserRole`` from the winding tree and write it in the format needed for ``layers_definition``.
-        Returns:
+
+        Returns
+        -------
             dict: The layers definition.
         """
-
         # Initialize layers definition as empty
         layers_def = {}
         conductor_type = self._conductor_type()
@@ -1926,6 +1992,7 @@ class GeometryMenu(object):
 
                 turns = data.get("turns")
                 insulation = data.get("insulation")
+                spacing_after = data.get("spacing_after", self.gui_properties.winding.layer_spacing)
                 if round_conductor or planar:
                     segments_text = self.conductor_segments.text()
                     segments = int(segments_text) if segments_text not in ("", "--") else self._segments_number
@@ -1934,17 +2001,22 @@ class GeometryMenu(object):
                         "conductor_diameter": conductor.get("diameter", self._conductor_diameter),
                         "segments_number": segments,
                         "insulation_thickness": insulation,
+                        "spacing_after": spacing_after,
                         "turns_number": turns,
                     }
                 else:
                     layers_def[layer_key] = {
                         "conductor_width": conductor.get("width"),
                         "conductor_height": conductor.get("height"),
+                        "spacing_after": spacing_after,
                         "turns_number": turns,
                     }
                     if planar:
                         layers_def[layer_key]["turn_spacing"] = insulation
                         layers_def[layer_key]["segments_number"] = segments
+                        layers_def[layer_key]["insulation_thickness"] = data.get(
+                            "insulation_thickness", self.gui_properties.bobbin_board_and_margin.thickness
+                        )
                     else:
                         layers_def[layer_key]["insulation_thickness"] = insulation
                 if conductor_type in LITZ_TYPES:
@@ -2060,7 +2132,7 @@ class GeometryMenu(object):
         self.ui.update_logger("Example directory reset to default.")
 
     def _clear_connection_state(self):
-        "Clears Connections tree UI, conn_saved and conn_wip form UI UserData"
+        """Clears Connections tree UI, conn_saved and conn_wip form UI UserData"""
         self.connections_tree_widget.clear()
 
         for side_index in range(self.winding_tree_widget.topLevelItemCount()):
@@ -2074,8 +2146,8 @@ class GeometryMenu(object):
     def _write_ui_data(self):
         """Programmatically update the UI from an imported JSON file.
         This method uses the methods and checks already in place for manual UI changes. It also
-        resets the UI to its defaults for a new design."""
-
+        resets the UI to its defaults for a new design.
+        """
         # Save imported connections_definition for reuse and then clear connections in UI and UserRole
         imported_connections_def = dict(self.gui_properties.winding.connections_definition)
         self._clear_connection_state()
@@ -2107,8 +2179,6 @@ class GeometryMenu(object):
         self.cond_material.blockSignals(True)
         self.cond_material.setCurrentText(self.gui_properties.winding.conductor_material)
         self.cond_material.blockSignals(False)
-        self.layer_spacing.setText(str(self.gui_properties.winding.layer_spacing))
-
         # Winding Table
         self._populate_layers_from_definition(self.gui_properties.winding.layers_definition,
                                               self.gui_properties.winding.layer_side_definition,
@@ -2269,7 +2339,7 @@ class GeometryMenu(object):
                 for layer_id in layer_ids[1:]
             ):
                 self.ui.update_logger(f"Side {side}: using conductor dimensions from its first layer.")
-            winding_item = QTreeWidgetItem(["Side" + str(side), "", "", "", str(load)])
+            winding_item = QTreeWidgetItem(["Side" + str(side), "", "", "", "", str(load)])
             winding_item.setFlags(winding_item.flags() | Qt.ItemIsEditable)
             winding_item.setData(
                 0,
@@ -2299,6 +2369,10 @@ class GeometryMenu(object):
                     insulation = layer_def.get("turn_spacing", self._insulation_thickness)
                 else:  # Wound or default
                     insulation = layer_def.get("insulation_thickness", self._insulation_thickness)
+                spacing_after = layer_def.get("spacing_after", self.gui_properties.winding.layer_spacing)
+                board_thickness = layer_def.get(
+                    "insulation_thickness", self.gui_properties.bobbin_board_and_margin.thickness
+                )
 
                 layer_item = QTreeWidgetItem(
                     [
@@ -2306,7 +2380,9 @@ class GeometryMenu(object):
                         str(turns),
                         "",
                         str(insulation),
+                        str(spacing_after),
                         "",
+                        str(board_thickness),
                     ]
                 )
                 layer_item.setFlags(layer_item.flags() | Qt.ItemIsEditable)
@@ -2318,6 +2394,8 @@ class GeometryMenu(object):
                         "id": layer_id,
                         "turns": turns,
                         "insulation": insulation,
+                        "spacing_after": spacing_after,
+                        "insulation_thickness": board_thickness,
                     },
                 )
 
@@ -2325,6 +2403,7 @@ class GeometryMenu(object):
 
             self.winding_tree_widget.addTopLevelItem(winding_item)
 
+        self._update_layer_spacing_display()
         self.winding_tree_widget.expandAll()
         self.winding_tree_widget.blockSignals(False)
 
@@ -2333,7 +2412,6 @@ class GeometryMenu(object):
         Args:
             connections_def (dict): The connections definition.
         """
-
         self._importing_connections = True
 
         self.gui_properties.winding.connections_definition = {
@@ -2399,14 +2477,14 @@ class GeometryMenu(object):
         self.gui_properties.winding.layer_type = self.build_combo.currentText()
         self.gui_properties.winding.layers_definition = self._update_layers_definition()
         self._number_of_layers = len(self.gui_properties.winding.layers_definition)
-        self.gui_properties.winding.layer_spacing = self.layer_spacing.text()
         self.gui_properties.settings.draw_skin_layers = self.draw_skin_layers.isChecked()
         self.gui_properties.winding.conductor_type= self._conductor_type()
         if self.gui_properties.winding.conductor_type not in LITZ_TYPES:
             self.gui_properties.winding.conductor_material = self.cond_material.currentText()
 
         self.gui_properties.settings.include_bobbin = self.bobbin_checkbox.isChecked()
-        self.gui_properties.bobbin_board_and_margin.thickness = float(self.bobbin_board_thickness.text())
+        if self.build_combo.currentText() == "Wound" or self.bobbin_board_thickness.hasAcceptableInput():
+            self.gui_properties.bobbin_board_and_margin.thickness = float(self.bobbin_board_thickness.text())
         self.gui_properties.bobbin_board_and_margin.top_margin = float(self.top_margin.text())
         self.gui_properties.bobbin_board_and_margin.side_margin = float(self.side_margin.text())
 
@@ -2445,7 +2523,7 @@ class GeometryMenu(object):
         file_name = Path(file_name_tuple[0])
 
         # handle the event where the user cancels the option to save
-        if file_name != Path("."):
+        if file_name != Path():
             if file_name.suffix.lower() != ".json":
                 file_name = file_name.with_suffix(".json")
             if self._save_model(file=file_name):
@@ -2460,13 +2538,16 @@ class GeometryMenu(object):
         Args:
             file (pathlib.Path): The path to the JSON file.
         """
-
         file = Path(file)
         etk_model = self._prepare_backend_data()
         if etk_model is None:
             return False
-        with file.open(mode="w") as f:
-            json.dump(etk_model, f, indent=2)
+        try:
+            with file.open(mode="w", encoding="utf-8") as f:
+                json.dump(etk_model, f, indent=2)
+        except OSError as error:
+            self.ui.update_logger(f"Unable to save JSON file: {error}")
+            return False
         return True
 
     def _prepare_backend_data(self):
@@ -2478,15 +2559,16 @@ class GeometryMenu(object):
             self.ui.update_logger(str(error))
             return None
         etk_model = self.data_manager.create_backend_data()
-        if self._conductor_type() in LITZ_TYPES and not self._validate_litz_model(etk_model):
+        if not self._validate_model_json(etk_model):
             return None
         return etk_model
 
-    def _validate_litz_model(self, model):
-        """Report invalid Litz input before saving or creating a model."""
+    def _validate_model_json(self, model):
+        """Report invalid input before saving or creating a model."""
         try:
             Validation().validate_json(model)
         except ValueError as error:
-            self.ui.update_logger(f"Invalid Litz configuration: {error}")
+            label = "Invalid Litz configuration" if self._conductor_type() in LITZ_TYPES else "Invalid configuration"
+            self.ui.update_logger(f"{label}: {error}")
             return False
         return True

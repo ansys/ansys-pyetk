@@ -36,7 +36,7 @@ class TestDataManager:
     def test_init(self):
         """Test DataManager initialization."""
         dm = DataManager()
-        assert dm.supported_json == "0.3.0"
+        assert dm.supported_json == "0.4.0"
         assert dm.minimum_json == "0.1.0"
         assert dm.properties is not None
         assert dm.gui_properties is not None
@@ -89,7 +89,7 @@ class TestDataManager:
 
         # Verify structure
         assert "json_version" in result
-        assert result["json_version"] == "0.3.0"
+        assert result["json_version"] == "0.4.0"
 
         assert "core" in result
         assert result["core"]["supplier"] == "TDK"
@@ -518,6 +518,15 @@ class TestDataManager:
         assert message == ".json version 0.10.0 Not Supported"
         assert valid is False
 
+    @pytest.mark.parametrize("content", ["{", "[]", '{"json_version": "0.4.0"}'])
+    def test_import_reports_invalid_current_json(self, tmp_path, content):
+        dm = DataManager()
+        path = tmp_path / "invalid.json"
+        path.write_text(content, encoding="utf-8")
+        message, valid = dm._import_data_from_json(path)
+        assert not valid
+        assert "JSON" in message
+
     def test_format_input_version_legacy_act(self):
         """Test branch: if "json_version" not in data.keys()."""
         dm = DataManager()
@@ -650,6 +659,34 @@ class TestDataManager:
         assert dm.gui_properties.settings.number_segments == 8
         assert len(dm.gui_properties.winding.layers_definition) == 8
 
+    @pytest.mark.parametrize("version", ["0.1.0", "0.2.0"])
+    def test_legacy_global_spacing_round_trips_to_each_layer(self, version, tmp_path):
+        dm = DataManager()
+        source = (
+            Path(__file__).parent / "versioned_json" / ("v" + version.replace(".", "_")) / "EI_planar_rectangular.json"
+        )
+        data = json.loads(source.read_text(encoding="utf-8"))
+        data["winding"]["layer_spacing"] = 0.37
+        data["bobbin"]["board_thickness"] = 0.63
+        path = tmp_path / "legacy.json"
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+        message, valid = dm._import_data_from_json(path)
+        assert valid, message
+        assert all(
+            layer["spacing_after"] == pytest.approx(0.37)
+            for layer in dm.gui_properties.winding.layers_definition.values()
+        )
+        values = [layer["insulation_thickness"] for layer in dm.gui_properties.winding.layers_definition.values()]
+        assert values == pytest.approx([0.63] + [1.0] * (len(values) - 1))
+        dm._update_frontend_properties()
+        exported = dm.create_backend_data()
+        assert exported["json_version"] == "0.4.0"
+        assert exported["winding"]["layer_spacing"] == 0.0
+        layers = list(exported["winding"]["layers"].values())
+        assert all("spacing_after" not in layer and "board_thickness" not in layer for layer in layers)
+        assert [layer["insulation_thickness"] for layer in layers] == pytest.approx(values)
+
     @pytest.mark.parametrize(
         "relative_path, expected_spacing, expected_msg",
         [
@@ -669,7 +706,7 @@ class TestDataManager:
         assert msg == expected_msg
         assert dm.gui_properties.winding.layer_type == "Planar"
         assert dm.gui_properties.winding.layers_definition["layer_1"]["turn_spacing"] == pytest.approx(expected_spacing)
-        assert "insulation_thickness" not in dm.gui_properties.winding.layers_definition["layer_1"]
+        assert dm.gui_properties.winding.layers_definition["layer_1"]["insulation_thickness"] >= 0
 
     def test_import_wound_json_uses_default_insulation_when_missing(self):
         """Wound JSON without explicit insulation should keep default wire insulation in the UI."""
@@ -686,22 +723,23 @@ class TestDataManager:
             dm.gui_properties.winding.layer.insulation.thickness
         )
 
-    def test_import_wound_json_uses_default_insulation_when_explicitly_zero(self):
-        """Wound JSON with explicit zero insulation should keep default wire insulation in the UI."""
+    @pytest.mark.parametrize(("version", "uses_default"), [("0.2.0", True), ("0.3.0", True), ("0.4.0", False)])
+    def test_import_wound_json_with_explicit_zero_insulation(self, version, uses_default):
+        """Current files preserve zero insulation; legacy files retain historical defaults."""
         dm = DataManager()
         wound_json = Path(__file__).parents[1] / "backend" / "json_files" / "E_wound_rectangular.json"
 
         with wound_json.open("r", encoding="utf-8") as file:
             input_data = json.load(file)
 
+        input_data["json_version"] = version
         input_data["winding"]["layers"]["layer_1"]["insulation"] = {"thickness": 0.0}
         msg = dm._format_input_version(input_data)
 
-        assert msg == "Working with .json version: 0.2.0"
+        assert msg == f"Working with .json version: {version}"
         assert dm.gui_properties.winding.layer_type == "Wound"
-        assert dm.gui_properties.winding.layers_definition["layer_1"]["insulation_thickness"] == pytest.approx(
-            dm.gui_properties.winding.layer.insulation.thickness
-        )
+        expected = dm.gui_properties.winding.layer.insulation.thickness if uses_default else 0.0
+        assert dm.gui_properties.winding.layers_definition["layer_1"]["insulation_thickness"] == pytest.approx(expected)
 
     def test_create_layers_for_backend(self):
         """Create layers in same data structure as backend needs it."""
@@ -717,7 +755,43 @@ class TestDataManager:
 
         # compare output against versioned json file format
         versioned_json_layers = versioned_json["winding"]["layers"]
-        assert backend_layers["layer_1"] == versioned_json_layers["layer_1"]
+        assert {
+            key: value for key, value in backend_layers["layer_1"].items() if key != "insulation_thickness"
+        } == versioned_json_layers["layer_1"]
+        assert backend_layers["layer_1"]["insulation_thickness"] == pytest.approx(
+            versioned_json["bobbin"]["board_thickness"]
+        )
+
+    def test_explicit_layer_spacing_overrides_legacy_default(self):
+        dm = DataManager()
+        versioned_json_model = Path(__file__).parent / "versioned_json" / "v0_2_0" / "EI_planar_rectangular.json"
+        with versioned_json_model.open("r", encoding="utf-8") as file:
+            versioned_json = json.load(file)
+
+        versioned_json["json_version"] = "0.4.0"
+        versioned_json["winding"]["layers"]["layer_1"]["spacing_after"] = 0.25
+        assert dm._format_input_version(versioned_json) == "Working with .json version: 0.4.0"
+        backend_layers = dm._create_layers_for_backend(dm.gui_properties.winding.layers_definition)
+
+        assert backend_layers["layer_1"]["insulation_thickness"] == pytest.approx(
+            versioned_json["bobbin"]["board_thickness"]
+        )
+        assert backend_layers["layer_2"]["insulation_thickness"] == pytest.approx(
+            versioned_json["bobbin"]["board_thickness"] + 0.25
+        )
+
+    def test_create_layers_for_backend_uses_layer_number_order(self):
+        dm = DataManager()
+        versioned_json_model = Path(__file__).parent / "versioned_json" / "v0_2_0" / "EI_planar_rectangular.json"
+        with versioned_json_model.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+        dm._format_input_version(data)
+        layers = dm.gui_properties.winding.layers_definition
+        table_order = {name: layers[name] for name in ("layer_1", "layer_3", "layer_2")}
+
+        exported = dm._create_layers_for_backend(table_order)
+        reloaded = json.loads(json.dumps(exported))
+        assert list(reloaded) == ["layer_1", "layer_2", "layer_3"]
 
     def test_update_frontend_properties(self):
         """Load model and ensure that the properties sent to the backend are the same as the UI."""
