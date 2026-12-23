@@ -27,6 +27,7 @@ from ansys.aedt.toolkits.electronic_transformer.backend.workflows.geometry_commo
 from ansys.aedt.toolkits.electronic_transformer.backend.workflows.geometry_common import GeometryCommon
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import LITZ_TYPES
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import RECTANGULAR_TYPES
+from ansys.aedt.toolkits.electronic_transformer.common.layers import ordered_layers
 from ansys.aedt.toolkits.electronic_transformer.common.validation import connection_layers
 
 logger = logging.getLogger(__name__)
@@ -562,7 +563,6 @@ class Winding(GeometryCommon):
         dim_d6 = self.__core_properties.dimensions["D_6"]
         conductor_height = conductor_width = conductor_diameter = segments_number = 0
         layer_type = self.properties.layer_type
-        layer_spacing = float(self.properties.layer_spacing)
         top_bottom_margin = float(self.properties.top_margin)
         side_margin = float(self.properties.side_margin)
         bobbin_thickness = float(self.__bobbin_properties.board_thickness)
@@ -597,7 +597,8 @@ class Winding(GeometryCommon):
         if layer_type == "Planar":
             margin = top_bottom_margin
 
-            for layer_name, layer in winding_parameters_dict.items():
+            for layer_name, layer in ordered_layers(winding_parameters_dict):
+                board_thickness = layer.effective_board_thickness(bobbin_thickness)
                 conductor_width = layer.conductor.width
                 conductor_height = layer.conductor.height
                 num_of_turns = layer.turns.quantity
@@ -605,9 +606,9 @@ class Winding(GeometryCommon):
                 layer_num = int(layer_name.split("_")[1])
 
                 if self.core_cross_section == CoreCrossSection.circular:
-                    position_z = -dim_d5 + margin + bobbin_thickness
+                    position_z = -dim_d5 + margin + board_thickness
                 else:
-                    position_z = -dim_d5 / 2 + margin + bobbin_thickness
+                    position_z = -dim_d5 / 2 + margin + board_thickness
 
                 for turn_num in range(num_of_turns):
                     sweep_path_x = (
@@ -637,12 +638,14 @@ class Winding(GeometryCommon):
                         turn_num=turn_num + 1,
                     )
 
-                margin += layer_spacing + conductor_height + bobbin_thickness
+                margin += conductor_height + board_thickness
+                if layer.insulation_thickness is None:
+                    margin += layer.effective_spacing_after(self.properties.layer_spacing)
 
         else:
             # ---- Wound transformer ---- #
             margin = side_margin + bobbin_thickness
-            for layer_name, layer in winding_parameters_dict.items():
+            for layer_name, layer in ordered_layers(winding_parameters_dict):
                 num_of_turns = layer.turns.quantity
                 insulation_thickness = layer.insulation.thickness
                 layer_num = int(layer_name.split("_")[1])
@@ -675,7 +678,11 @@ class Winding(GeometryCommon):
                         profile_width=conductor_width,
                         profile_height=conductor_height,
                     )
-                    margin += layer_spacing + conductor_width + 2 * insulation_thickness
+                    margin += (
+                        layer.effective_spacing_after(self.properties.layer_spacing)
+                        + conductor_width
+                        + 2 * insulation_thickness
+                    )
                 else:
                     conductor_z_position -= conductor_diameter / 2.0
                     move_vec = 2 * insulation_thickness + conductor_diameter
@@ -689,7 +696,11 @@ class Winding(GeometryCommon):
                         profile_segments_num=segments_number,
                     )
 
-                    margin += layer_spacing + conductor_diameter + 2 * insulation_thickness
+                    margin += (
+                        layer.effective_spacing_after(self.properties.layer_spacing)
+                        + conductor_diameter
+                        + 2 * insulation_thickness
+                    )
 
                 if num_of_turns > 1:
                     self.aedtapp.modeler.duplicate_along_line(

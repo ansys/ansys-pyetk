@@ -132,7 +132,8 @@ class ETK:
         )
 
         obobbin.create_geometry()
-        obobbin.set_material(self.__materials_properties[self.__bobbin_properties.material])
+        if obobbin.objects_list:
+            obobbin.set_material(self.__materials_properties[self.__bobbin_properties.material])
 
         if not obobbin:
             logger.error("Bobbin not created")

@@ -21,6 +21,7 @@ import logging
 from ansys.aedt.toolkits.electronic_transformer.backend.workflows.geometry_common import ALL_CORES
 from ansys.aedt.toolkits.electronic_transformer.backend.workflows.geometry_common import CoreCrossSection
 from ansys.aedt.toolkits.electronic_transformer.backend.workflows.geometry_common import GeometryCommon
+from ansys.aedt.toolkits.electronic_transformer.common.layers import ordered_layers
 
 logger = logging.getLogger(__name__)
 
@@ -69,8 +70,6 @@ class Bobbin(GeometryCommon):
         include_bobbin = self.properties.draw_bobbin
         bobbin_board_thickness = float(self.properties.board_thickness)
         layers_definition = self.__winding_properties.layers
-        self.__layer_spacing = self.__winding_properties.layer_spacing
-
         # Get core cross-section depending on core type: Circular or Rectangular
         core_type = ALL_CORES[self.__core_properties.type]
         circular_cores = {"ETDCore", "RMCore", "EPCore", "PCore", "PQCore"}
@@ -107,6 +106,11 @@ class Bobbin(GeometryCommon):
         # Create Board in Planar layers, or Bobbin in Wound layers
         if include_bobbin:
             if layer_type == "Planar":
+                if not any(
+                    layer.effective_board_thickness(bobbin_board_thickness) > 0 for layer in layers_definition.values()
+                ):
+                    logger.info("No planar boards to create.")
+                    return
                 self.__draw_board(
                     slot_height=slot_height,
                     dim_d2=dim_d2,
@@ -166,23 +170,25 @@ class Bobbin(GeometryCommon):
         z_position = margin - dim_d5 / 2
         y_size = dim_d6 + (dim_d2 - dim_d3)
 
-        for layer, definition in layers_definition.items():
-            self.aedtapp.modeler.create_box(
-                origin=[-dim_d2 / 2, -y_size / 2, z_position],
-                sizes=[dim_d2, y_size, board_thickness],
-                name="Board_{}".format(layer),
-            )
+        for layer, definition in ordered_layers(layers_definition):
+            thickness = definition.effective_board_thickness(board_thickness)
+            if thickness > 0:
+                self.aedtapp.modeler.create_box(
+                    origin=[-dim_d2 / 2, -y_size / 2, z_position],
+                    sizes=[dim_d2, y_size, thickness],
+                    name="Board_{}".format(layer),
+                )
 
-            self.aedtapp.modeler.create_box(
-                origin=[-dim_d3 / 2, -dim_d6 / 2, z_position],
-                sizes=[dim_d3, dim_d6, slot_height],
-                name="BoardSlot_{}".format(layer),
-            )
+                self.aedtapp.modeler.create_box(
+                    origin=[-dim_d3 / 2, -dim_d6 / 2, z_position],
+                    sizes=[dim_d3, dim_d6, slot_height],
+                    name="BoardSlot_{}".format(layer),
+                )
 
-            # subtract full slot, no need to calculate precisely
-            self.aedtapp.modeler.subtract(
-                blank_list="Board_{}".format(layer), tool_list="BoardSlot_{}".format(layer), keep_originals=False
-            )
+                # subtract full slot, no need to calculate precisely
+                self.aedtapp.modeler.subtract(
+                    blank_list="Board_{}".format(layer), tool_list="BoardSlot_{}".format(layer), keep_originals=False
+                )
 
             this_conductor_height = 0
             if definition.conductor.height > definition.conductor.diameter:
@@ -190,7 +196,9 @@ class Bobbin(GeometryCommon):
             else:
                 this_conductor_height = definition.conductor.diameter
 
-            z_position += this_conductor_height + board_thickness + self.__layer_spacing
+            z_position += this_conductor_height + thickness
+            if definition.insulation_thickness is None:
+                z_position += definition.effective_spacing_after(self.__winding_properties.layer_spacing)
 
     def __draw_board_circular(self, slot_height, dim_d2, dim_d3, dim_d5, margin, board_thickness, layers_definition):
         """Draw a circular board.
@@ -214,25 +222,27 @@ class Bobbin(GeometryCommon):
         """
         z_position = margin - dim_d5
 
-        for layer, definition in layers_definition.items():
-            board = self.aedtapp.modeler.create_cylinder(
-                orientation="Z",
-                origin=[0, 0, z_position],
-                radius=dim_d2 / 2,
-                height=board_thickness,
-                segments_number=self.__segments_number,
-                name="Board_{}".format(layer),
-            )
+        for layer, definition in ordered_layers(layers_definition):
+            thickness = definition.effective_board_thickness(board_thickness)
+            if thickness > 0:
+                board = self.aedtapp.modeler.create_cylinder(
+                    orientation="Z",
+                    origin=[0, 0, z_position],
+                    radius=dim_d2 / 2,
+                    height=thickness,
+                    segments_number=self.__segments_number,
+                    name="Board_{}".format(layer),
+                )
 
-            board_slot = self.aedtapp.modeler.create_cylinder(
-                orientation="Z",
-                origin=[0, 0, z_position],
-                radius=dim_d3 / 2,
-                height=slot_height,
-                segments_number=self.__segments_number,
-                name="BoardSlot_{}".format(layer),
-            )
-            self.aedtapp.modeler.subtract(board.name, board_slot.name, keep_originals=False)
+                board_slot = self.aedtapp.modeler.create_cylinder(
+                    orientation="Z",
+                    origin=[0, 0, z_position],
+                    radius=dim_d3 / 2,
+                    height=slot_height,
+                    segments_number=self.__segments_number,
+                    name="BoardSlot_{}".format(layer),
+                )
+                self.aedtapp.modeler.subtract(board.name, board_slot.name, keep_originals=False)
 
             this_conductor_height = 0
             if definition.conductor.height > definition.conductor.diameter:
@@ -240,7 +250,9 @@ class Bobbin(GeometryCommon):
             else:
                 this_conductor_height = definition.conductor.diameter
 
-            z_position += this_conductor_height + board_thickness + self.__layer_spacing
+            z_position += this_conductor_height + thickness
+            if definition.insulation_thickness is None:
+                z_position += definition.effective_spacing_after(self.__winding_properties.layer_spacing)
 
     def __draw_bobbin_rectangular(self, slot_height, dim_d2, dim_d3, dim_d6, bobbin_thickness):
         """Draw a rectangular bobbin.
