@@ -30,11 +30,21 @@ from PySide6.QtWidgets import QFileDialog
 from PySide6.QtWidgets import QLabel
 from PySide6.QtWidgets import QLineEdit
 from PySide6.QtWidgets import QStackedWidget
+from PySide6.QtWidgets import QStyle
+from PySide6.QtWidgets import QStyleOptionComboBox
 from PySide6.QtWidgets import QTreeWidget
 from PySide6.QtWidgets import QTreeWidgetItem
 from PySide6.QtWidgets import QWidget
 import pytest
 
+from ansys.aedt.toolkits.electronic_transformer.backend.models import Bobbin
+from ansys.aedt.toolkits.electronic_transformer.backend.models import Conductor
+from ansys.aedt.toolkits.electronic_transformer.backend.models import Core
+from ansys.aedt.toolkits.electronic_transformer.backend.models import Layer
+from ansys.aedt.toolkits.electronic_transformer.backend.models import Settings
+from ansys.aedt.toolkits.electronic_transformer.backend.models import Winding as WindingProperties
+from ansys.aedt.toolkits.electronic_transformer.backend.workflows.bobbin import Bobbin as BobbinGeometry
+from ansys.aedt.toolkits.electronic_transformer.backend.workflows.winding import Winding
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import CONDUCTOR_LABELS
 from ansys.aedt.toolkits.electronic_transformer.common.validation import Validation
 from ansys.aedt.toolkits.electronic_transformer.ui.common.data_manager import DataManager
@@ -93,21 +103,26 @@ def test_open_and_save_dialog_round_trip(conductor_type, dimensions, litz_data, 
     menu = GeometryMenu(window)
     menu.build_combo.setCurrentText("Planar")
 
+    litz_data["json_version"] = "0.4.0"
     conductor = litz_data["winding"]["layers"]["layer_1"]["conductor"]
     for key in ("diameter", "width", "height", "strand_diameter", "strand_number"):
         conductor.pop(key, None)
     conductor.update(type=conductor_type, **dimensions)
+    layers = litz_data["winding"]["layers"]
+    layers["layer_1"]["insulation"] = {"thickness": 0.0, "material": "material_insulation"}
+    layers["layer_1"]["spacing_after"] = 0.15
+    for number, spacing in ((2, 0.25), (3, 0.45)):
+        layers[f"layer_{number}"] = copy.deepcopy(layers["layer_1"])
+        layers[f"layer_{number}"]["spacing_after"] = spacing
+    litz_data["circuit"]["connections"] = {"1": {"S1": {"1": "Layer", "2": "Layer"}}, "2": {"3": "Layer"}}
+    litz_data["circuit"]["side_loads"] = [1e-6, 1e-6]
     if conductor_type in ("Litz", "Litz Rectangular"):
-        second_conductor = copy.deepcopy(conductor)
+        second_conductor = layers["layer_3"]["conductor"]
         second_conductor.update(material="Aluminium", strand_diameter=0.2, strand_number=20)
         if conductor_type == "Litz":
             second_conductor["diameter"] = 1.6
         else:
             second_conductor.update(width=1.6, height=1.2)
-        litz_data["winding"]["layers"]["layer_2"] = copy.deepcopy(litz_data["winding"]["layers"]["layer_1"])
-        litz_data["winding"]["layers"]["layer_2"]["conductor"] = second_conductor
-        litz_data["circuit"]["connections"] = {"1": {"1": "Layer"}, "2": {"2": "Layer"}}
-        litz_data["circuit"]["side_loads"].append(1e-6)
         litz_data["materials"]["Aluminium"] = {"conductivity": 38e6, "mur": 1, "epsr": 1}
     Validation().validate_json(litz_data)
     source = tmp_path / "input.json"
@@ -126,16 +141,28 @@ def test_open_and_save_dialog_round_trip(conductor_type, dimensions, litz_data, 
     if "strand_diameter" in dimensions:
         assert menu.strand_diameter.text() == str(dimensions["strand_diameter"])
         assert menu.strand_number.text() == str(dimensions["strand_number"])
+    first_side = menu.winding_tree_widget.topLevelItem(0)
+    second_side = menu.winding_tree_widget.topLevelItem(1)
+    assert float(first_side.child(0).text(3)) == 0.0
+    assert [first_side.child(0).text(4), first_side.child(1).text(4), second_side.child(0).text(4)] == [
+        "0.15",
+        "0.25",
+        "--",
+    ]
+    first_side.child(0).setText(4, "0.35")
     menu.save_button_clicked()
     assert saved_target.is_file()
     saved = json.loads(saved_target.read_text())
     Validation().validate_json(saved)
+    assert saved["json_version"] == "0.4.0"
+    assert saved["winding"]["layers"]["layer_1"]["insulation"]["thickness"] == 0.0
+    assert [saved["winding"]["layers"][f"layer_{n}"]["spacing_after"] for n in (1, 2, 3)] == [0.35, 0.25, 0.45]
     saved_conductor = saved["winding"]["layers"]["layer_1"]["conductor"]
     assert saved_conductor["type"] == conductor_type
     for key, value in dimensions.items():
         assert saved_conductor[key] == value
     if conductor_type in ("Litz", "Litz Rectangular"):
-        saved_second_conductor = saved["winding"]["layers"]["layer_2"]["conductor"]
+        saved_second_conductor = saved["winding"]["layers"]["layer_3"]["conductor"]
         assert saved_second_conductor["material"] == "Aluminium"
         assert saved_second_conductor["strand_diameter"] == 0.2
         assert saved_second_conductor["strand_number"] == 20
@@ -148,8 +175,16 @@ def test_open_and_save_dialog_round_trip(conductor_type, dimensions, litz_data, 
     menu.example_button_clicked()
     assert menu.cond_type.currentText() == CONDUCTOR_LABELS[conductor_type]
     assert menu.conductor_dimension.text() == str(dimensions.get("width", dimensions.get("diameter")))
+    first_side = menu.winding_tree_widget.topLevelItem(0)
+    second_side = menu.winding_tree_widget.topLevelItem(1)
+    assert float(first_side.child(0).text(3)) == 0.0
+    assert [first_side.child(0).text(4), first_side.child(1).text(4), second_side.child(0).text(4)] == [
+        "0.35",
+        "0.25",
+        "--",
+    ]
+    assert second_side.child(0).data(0, Qt.UserRole)["spacing_after"] == 0.45
     if conductor_type in ("Litz", "Litz Rectangular"):
-        second_side = menu.winding_tree_widget.topLevelItem(1)
         menu.winding_tree_widget.setCurrentItem(second_side)
         assert menu.cond_material_label.text() == "Conductor Material"
         assert menu.cond_material.currentText() == "Aluminium"
@@ -467,7 +502,9 @@ def test_new_layers_use_side_dimensions_without_per_layer_copies():
     app = QApplication.instance() or QApplication([])
     menu = GeometryMenu.__new__(GeometryMenu)
     menu.gui_properties = GUIProperties()
+    menu.bobbin_board_thickness = QLineEdit("0.5")
     menu.winding_tree_widget = QTreeWidget()
+    menu.winding_tree_widget.setColumnCount(6)
     menu.connections_tree_widget = QTreeWidget()
     menu.cond_type = QComboBox()
     menu.cond_type.addItems(["Rectangular", "Circular", "Litz", "Litz Rectangular"])
@@ -495,7 +532,11 @@ def test_new_layers_use_side_dimensions_without_per_layer_copies():
     menu.winding_tree_widget.addTopLevelItem(side)
     menu.winding_tree_widget.setCurrentItem(side)
     menu._add_layer()
+    assert side.child(0).text(4) == "--"
+    assert side.child(0).data(4, Qt.UserRole) is True
     menu._add_layer()
+    assert side.child(0).text(4) == "0.0"
+    assert side.child(1).text(4) == "--"
     layers = menu._update_layers_definition()
     assert len(layers) == 2
     assert all(layer["conductor_diameter"] == 1.5 and layer["strand_number"] == 20 for layer in layers.values())
@@ -514,7 +555,7 @@ def test_litz_winding_table_preserves_side_settings():
     menu.build_combo = QComboBox()
     menu.build_combo.addItem("Wound")
     menu.winding_tree_widget = QTreeWidget()
-    menu.winding_tree_widget.setColumnCount(5)
+    menu.winding_tree_widget.setColumnCount(6)
     menu.winding_tree_widget.setItemDelegate(WindingTreeDelegate(menu.winding_tree_widget))
     menu.conductor_segments = QLineEdit("8")
     menu.side_load_label = QLabel("Load (ohm)")
@@ -530,6 +571,7 @@ def test_litz_winding_table_preserves_side_settings():
     menu.cond_material.addItems(["Copper", "Aluminium"])
     menu.cond_material_label = QLabel("Conductor Material")
     menu.cond_material.currentTextChanged.connect(menu._conductor_material_changed)
+    menu.strand_containers = []
     menu.ui = MagicMock()
     menu._default_side_load = 1e-6
     menu._turn_number = 15
@@ -544,18 +586,21 @@ def test_litz_winding_table_preserves_side_settings():
             "strand_diameter": 0.1,
             "strand_number": 10,
             "conductor_material": "Copper",
+            "spacing_after": 0.15,
         },
         "layer_2": {
             "conductor_diameter": 1.2,
             "strand_diameter": 0.1,
             "strand_number": 10,
             "conductor_material": "Copper",
+            "spacing_after": 0.3,
         },
         "layer_3": {
             "conductor_diameter": 1.5,
             "strand_diameter": 0.2,
             "strand_number": 20,
             "conductor_material": "Aluminium",
+            "spacing_after": 0.45,
         },
     }
     menu._populate_layers_from_definition(layers, {"1": ["1", "2"], "2": ["3"]}, [1.0, 2.0])
@@ -577,6 +622,22 @@ def test_litz_winding_table_preserves_side_settings():
     assert output["layer_1"]["conductor_material"] == output["layer_2"]["conductor_material"] == "Aluminium"
     assert output["layer_3"]["conductor_material"] == "Copper"
     menu.cond_material.setCurrentText("Aluminium")
+    assert [first_side.child(0).text(4), first_side.child(1).text(4), second_side.child(0).text(4)] == [
+        "0.15",
+        "0.3",
+        "--",
+    ]
+    index = menu.winding_tree_widget.indexFromItem(first_side.child(0), 4)
+    editor = menu.winding_tree_widget.itemDelegate().createEditor(menu.winding_tree_widget, None, index)
+    assert editor.validator().bottom() == 0.0
+    final_index = menu.winding_tree_widget.indexFromItem(second_side.child(0), 4)
+    assert menu.winding_tree_widget.itemDelegate().createEditor(menu.winding_tree_widget, None, final_index) is None
+    assert menu._update_layers_definition()["layer_2"]["conductor_diameter"] == 1.0
+    assert menu._update_layers_definition()["layer_1"]["spacing_after"] == pytest.approx(0.15)
+    assert menu._update_layers_definition()["layer_3"]["spacing_after"] == pytest.approx(0.45)
+    first_side.child(0).setText(4, "0.2")
+    menu._winding_item_changed(first_side.child(0), 4)
+    assert menu._update_layers_definition()["layer_1"]["spacing_after"] == pytest.approx(0.2)
     menu.winding_tree_widget.setCurrentItem(first_side.child(0))
     menu._show_conductor_dimensions()
     assert menu.side_load_label.text() == "Load (ohm)"
@@ -685,6 +746,67 @@ def test_solid_material_is_preserved_when_switching_to_litz(monkeypatch):
     assert app is not None
 
 
+def test_last_spacing_marker_tracks_layer_and_side_changes():
+    app = QApplication.instance() or QApplication([])
+    menu = GeometryMenu.__new__(GeometryMenu)
+    menu.gui_properties = GUIProperties()
+    menu.bobbin_board_thickness = QLineEdit("0.5")
+    menu.gui_properties.winding.layer_type = "Wound"
+    menu.winding_tree_widget = QTreeWidget()
+    menu.winding_tree_widget.setColumnCount(6)
+    menu.winding_tree_widget.setItemDelegate(WindingTreeDelegate(menu.winding_tree_widget))
+    menu.connections_tree_widget = QTreeWidget()
+    menu.cond_type = QComboBox()
+    menu.cond_type.addItem("Circular")
+    menu.conductor_segments = QLineEdit("8")
+    menu.connection_label = QLabel()
+    menu._default_side_load = 1e-6
+    menu._turn_number = 1
+    menu._conductor_diameter = 1.0
+    menu._conductor_width = 0.4
+    menu._conductor_height = 0.1
+    menu._insulation_thickness = 0.05
+    menu._segments_number = 8
+    menu.ui = MagicMock()
+    menu._commit_connection_to_UserData = MagicMock()
+    menu.update_connections_def = MagicMock()
+    menu._display_connection_scheme = MagicMock()
+    definitions = {
+        "layer_1": {"conductor_diameter": 1.0, "spacing_after": 0.1},
+        "layer_2": {"conductor_diameter": 1.0, "spacing_after": 0.2},
+    }
+    menu._populate_layers_from_definition(definitions, {"1": ["1"], "2": ["2"]})
+    first = menu.winding_tree_widget.topLevelItem(0)
+    second = menu.winding_tree_widget.topLevelItem(1)
+    assert first.child(0).text(4) == "0.1"
+    assert second.child(0).text(4) == "--"
+
+    menu.winding_tree_widget.setCurrentItem(first.child(0))
+    menu._add_layer()
+    assert first.child(1).text(0) == "Layer 3"
+    assert first.child(1).text(4) == "--"
+    assert second.child(0).text(4) == "0.2"
+    order = menu._update_layers_definition()
+    assert list(order) == ["layer_1", "layer_3", "layer_2"]
+
+    menu.winding_tree_widget.setCurrentItem(second.child(0))
+    menu._delete_layer()
+    assert first.child(1).text(4) == "--"
+    assert first.child(1).data(0, Qt.UserRole)["spacing_after"] == 0.0
+    menu.winding_tree_widget.setCurrentItem(second)
+    menu._add_layer()
+    assert first.child(1).text(4) == "0.0"
+    assert second.child(0).text(4) == "--"
+    menu.winding_tree_widget.setCurrentItem(second)
+    menu._delete_side()
+    assert first.child(1).text(4) == "--"
+    menu.winding_tree_widget.setCurrentItem(first.child(1))
+    menu._delete_layer()
+    assert first.child(0).text(4) == "--"
+    assert first.child(0).data(0, Qt.UserRole)["spacing_after"] == 0.1
+    assert app is not None
+
+
 def test_conductor_dimensions_controls_exist_in_main_page():
     app = QApplication.instance() or QApplication([])
     widget = QWidget()
@@ -695,7 +817,470 @@ def test_conductor_dimensions_controls_exist_in_main_page():
     assert widget.findChild(QLineEdit, "conductor_height") is not None
     assert widget.findChild(QLineEdit, "strand_diameter") is not None
     assert widget.findChild(QLineEdit, "strand_number") is not None
+    assert widget.findChild(QLineEdit, "layer_spacing") is None
     assert app is not None
+
+
+def test_excitation_selector_displays_options():
+    app = QApplication.instance() or QApplication([])
+    widget = QWidget()
+    page = Ui_Geometry()
+    page.setupUi(widget)
+    page.excitation_combo.addItems(["Voltage", "Current"])
+    widget.resize(1400, 900)
+    widget.show()
+    app.processEvents()
+    if app.platformName() != "windows":
+        assert page.excitation_combo.minimumWidth() == 90
+        widget.close()
+        return
+    combo = page.excitation_combo
+    option = QStyleOptionComboBox()
+    option.initFrom(combo)
+    option.rect = combo.rect()
+    text_area = combo.style().subControlRect(QStyle.CC_ComboBox, option, QStyle.SC_ComboBoxEditField, combo)
+    assert all(combo.fontMetrics().horizontalAdvance(combo.itemText(i)) <= text_area.width() - 8 for i in range(2))
+    for label in (page.label_4, page.label_12, page.excitation_label):
+        assert label.fontMetrics().horizontalAdvance(label.text()) <= label.width()
+    widget.close()
+
+
+def test_winding_table_spacing_column_is_visible_and_explained():
+    app = QApplication.instance() or QApplication([])
+    menu = GeometryMenu.__new__(GeometryMenu)
+    menu.winding_tree_widget = QTreeWidget()
+    menu.build_combo = QComboBox()
+    menu.build_combo.addItem("Wound")
+    menu._conductor_type_changed = MagicMock()
+
+    menu._populate_winding_tree()
+
+    header = menu.winding_tree_widget.headerItem()
+    assert header.text(3) == "Insulation\n(mm)"
+    assert header.text(4) == "Layer\nSpacing (mm)"
+    assert header.toolTip(4) == "Gap after this layer; ignored for the final layer."
+    assert menu.winding_tree_widget.isColumnHidden(2)
+    assert menu.winding_tree_widget.isColumnHidden(5)
+    assert header.text(6) == "Dielectric\nThickness (mm)"
+    assert menu.winding_tree_widget.isColumnHidden(6)
+    header_widget = menu.winding_tree_widget.header()
+    assert [
+        header_widget.logicalIndex(i)
+        for i in range(header_widget.count())
+        if not menu.winding_tree_widget.isColumnHidden(header_widget.logicalIndex(i))
+    ] == [0, 1, 4, 3]
+    menu.winding_tree_widget.setColumnHidden(6, False)
+    assert [
+        header_widget.logicalIndex(i)
+        for i in range(header_widget.count())
+        if not menu.winding_tree_widget.isColumnHidden(header_widget.logicalIndex(i))
+    ] == [0, 1, 4, 3, 6]
+    assert (
+        menu.winding_tree_widget.columnWidth(0) == 120 - (header_widget.fontMetrics().horizontalAdvance("0") + 1) // 2
+    )
+    assert app is not None
+
+
+def test_winding_table_fits_with_vertical_scrollbar():
+    app = QApplication.instance() or QApplication([])
+    widget = QWidget()
+    page = Ui_Geometry()
+    page.setupUi(widget)
+    menu = GeometryMenu.__new__(GeometryMenu)
+    menu.winding_tree_widget = page.winding_tree_widget
+    menu.build_combo = page.build_combo
+    menu._conductor_type_changed = MagicMock()
+    menu._populate_winding_tree()
+    tree = page.winding_tree_widget
+    side = QTreeWidgetItem(tree, ["Side1"])
+    for index in range(20):
+        QTreeWidgetItem(side, [f"Layer {index + 1}", "15", "", "0.05", "0.1", "", "0.1"])
+    side.setExpanded(True)
+    widget.resize(1400, 900)
+    widget.show()
+    for planar in (False, True):
+        tree.setColumnHidden(6, not planar)
+        tree.headerItem().setText(3, "Turn\nSpacing (mm)" if planar else "Insulation\n(mm)")
+        app.processEvents()
+        assert tree.verticalScrollBar().maximum() > 0
+        assert tree.horizontalScrollBar().maximum() == 0
+        if app.platformName() == "windows":
+            for column in (3, 4, 6) if planar else (3, 4):
+                text = tree.headerItem().text(column)
+                assert max(tree.header().fontMetrics().horizontalAdvance(line) for line in text.splitlines()) <= (
+                    tree.columnWidth(column) - 8
+                )
+    widget.close()
+
+
+@pytest.mark.parametrize("conductor_type", ["Rectangular", "Litz Rectangular"])
+def test_planar_board_thickness_open_edit_save_and_reopen(conductor_type, tmp_path, monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    manager = DataManager()
+    manager.gui_properties = GUIProperties()
+    manager.properties = Properties()
+    monkeypatch.setattr(main_menu, "data_manager", manager)
+    monkeypatch.setattr(main_menu, "gui_properties", manager.gui_properties)
+    monkeypatch.setattr(main_menu, "fe_properties", manager.properties)
+    pages, columns = QStackedWidget(), QStackedWidget()
+    ui = MagicMock()
+    ui.load_pages.pages = pages
+    ui.left_column.menus.menus = columns
+
+    def add_page(page_type):
+        widget = QWidget()
+        page_type().setupUi(widget)
+        return pages.addWidget(widget)
+
+    ui.add_page.side_effect = add_page
+    window = MagicMock()
+    window.ui = ui
+    menu = GeometryMenu(window)
+    source = Path(__file__).parents[1] / "backend" / "json_files" / "EI_planar_rectangular.json"
+    data = json.loads(source.read_text())
+    layers = data["winding"]["layers"]
+    first = layers["layer_1"]
+    first["conductor"]["type"] = conductor_type
+    if conductor_type == "Litz Rectangular":
+        first["conductor"].update(strand_diameter=0.01, strand_number=2)
+    first["board_thickness"] = 0.3
+    layers.clear()
+    layers["layer_1"] = first
+    layers["layer_2"] = copy.deepcopy(first)
+    layers["layer_2"]["board_thickness"] = 0.7
+    layers["layer_3"] = copy.deepcopy(first)
+    layers["layer_3"].pop("board_thickness")
+    data["bobbin"]["board_thickness"] = 0.5
+    data["bobbin"]["material"] = "Custom dielectric"
+    data["materials"]["Custom dielectric"] = {"epsr": 3}
+    monkeypatch.setitem(manager.database_manager.materials_database["bobbin"], "Custom dielectric", {"epsr": 3})
+    data["circuit"]["connections"] = {"1": {"S1": {"1": "Layer", "2": "Layer", "3": "Layer"}}}
+    data["circuit"]["side_loads"] = [1e-6]
+    source = tmp_path / "planar.json"
+    source.write_text(json.dumps(data))
+    target = tmp_path / "saved.json"
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda **kwargs: (str(source), ""))
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda **kwargs: (str(target), ""))
+
+    menu.example_button_clicked()
+    tree = menu.winding_tree_widget
+    side = tree.topLevelItem(0)
+    assert not tree.isColumnHidden(6)
+    assert menu.bobbin_groupbox.findChild(QComboBox, "insulation_material_combo") is None
+    turn_spacing_width = tree.columnWidth(3)
+    assert menu.bobbin_label.isHidden()
+    assert menu.bobbin_board_thickness.isHidden()
+    assert not menu.top_margin.isHidden()
+    assert not menu.side_margin.isHidden()
+    assert menu.bobbin_groupbox.title() == "Margin"
+    assert menu.bobbin_checkbox.text() == "Include Insulation"
+    assert tree.isColumnHidden(4)
+    assert tree.headerItem().text(3) == "Turn\nSpacing (mm)"
+    assert tree.headerItem().text(6) == "Dielectric\nThickness (mm)"
+    assert tree.headerItem().toolTip(6) == "Dielectric thickness beneath this layer."
+    assert [side.child(i).text(6) for i in range(3)] == ["0.3", "0.7", "0.5"]
+    index = tree.indexFromItem(side.child(0), 6)
+    editor = tree.itemDelegate().createEditor(tree, None, index)
+    assert editor.validator().bottom() == 0.0
+    side.child(0).setText(6, "0.9")
+    side.child(1).setText(6, "0")
+    menu.build_combo.setCurrentText("Wound")
+    assert tree.isColumnHidden(6)
+    assert menu.bobbin_groupbox.findChild(QComboBox, "insulation_material_combo") is None
+    assert tree.columnWidth(3) == turn_spacing_width
+    assert not menu.bobbin_label.isHidden()
+    assert not menu.bobbin_board_thickness.isHidden()
+    assert menu.bobbin_groupbox.title() == "Margin and Bobbin"
+    pages.resize(1400, 900)
+    pages.show()
+    app.processEvents()
+    margin_positions = (menu.top_margin.pos(), menu.side_margin.pos())
+    assert menu.top_margin.y() < menu.side_margin.y() < menu.bobbin_board_thickness.y()
+    menu.build_combo.setCurrentText("Planar")
+    app.processEvents()
+    assert (menu.top_margin.pos(), menu.side_margin.pos()) == margin_positions
+    assert not tree.isColumnHidden(6)
+    assert side.child(0).text(6) == "0.9"
+    menu.bobbin_board_thickness.setText("")
+    tree.setCurrentItem(side)
+    menu._add_layer()
+    assert side.childCount() == 4
+    assert side.child(3).text(6) == "0.1"
+    assert side.child(2).text(6) == "0.5"
+
+    menu.save_button_clicked()
+    saved = json.loads(target.read_text())
+    Validation().validate_json(saved)
+    assert [saved["winding"]["layers"][f"layer_{i}"]["insulation_thickness"] for i in range(1, 5)] == [
+        0.9,
+        0.0,
+        0.5,
+        0.1,
+    ]
+    assert saved["bobbin"]["board_thickness"] == 0.5
+    assert saved["bobbin"]["material"] == "Custom dielectric"
+    assert saved["materials"]["Custom dielectric"]["epsr"] == 3
+    assert all("spacing_after" not in layer for layer in saved["winding"]["layers"].values())
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda **kwargs: (str(target), ""))
+    menu.example_button_clicked()
+    side = tree.topLevelItem(0)
+    assert [side.child(i).text(6) for i in range(4)] == ["0.9", "0.0", "0.5", "0.1"]
+    assert manager.gui_properties.bobbin_board_and_margin.material == "Custom dielectric"
+    pages.close()
+    columns.close()
+    assert app is not None
+
+
+def test_ep_planar_insulation_displays_and_saves_without_float_artifacts(tmp_path, monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    manager = DataManager()
+    manager.gui_properties = GUIProperties()
+    manager.properties = Properties()
+    monkeypatch.setattr(main_menu, "data_manager", manager)
+    monkeypatch.setattr(main_menu, "gui_properties", manager.gui_properties)
+    monkeypatch.setattr(main_menu, "fe_properties", manager.properties)
+    pages, columns = QStackedWidget(), QStackedWidget()
+    ui = MagicMock()
+    ui.load_pages.pages = pages
+    ui.left_column.menus.menus = columns
+
+    def add_page(page_type):
+        widget = QWidget()
+        page_type().setupUi(widget)
+        return pages.addWidget(widget)
+
+    ui.add_page.side_effect = add_page
+    window = MagicMock()
+    window.ui = ui
+    menu = GeometryMenu(window)
+    source = Path(__file__).parents[1] / "backend" / "json_files" / "EP_planar_rectangular.json"
+    data = json.loads(source.read_text(encoding="utf-8"))
+    data["winding"]["layer_spacing"] = 0.1
+    source = tmp_path / "legacy_ep_with_gap.json"
+    source.write_text(json.dumps(data), encoding="utf-8")
+    menu._load_etk_json(source)
+    tree = menu.winding_tree_widget
+    items = {
+        int(side.child(index).data(0, Qt.UserRole)["id"]): side.child(index)
+        for side in (tree.topLevelItem(i) for i in range(tree.topLevelItemCount()))
+        for index in range(side.childCount())
+    }
+    assert {number: item.text(6) for number, item in items.items()} == {
+        number: "0.2" if number == 1 else "0.3" for number in range(1, 9)
+    }
+    items[3].setText(6, "0.123456789012345")
+    target = tmp_path / "saved.json"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda **kwargs: (str(target), ""))
+    menu.save_button_clicked()
+    saved = json.loads(target.read_text(encoding="utf-8"))
+    assert saved["winding"]["layers"]["layer_2"]["insulation_thickness"] == 0.3
+    assert saved["winding"]["layers"]["layer_3"]["insulation_thickness"] == 0.123456789012345
+    pages.close()
+    columns.close()
+    assert app is not None
+
+
+@pytest.mark.parametrize("shape", ["rectangular", "circular"])
+@pytest.mark.parametrize("draw_insulation", [False, True])
+def test_planar_board_and_conductor_geometry_use_each_layers_thickness(shape, draw_insulation):
+    from ansys.aedt.toolkits.electronic_transformer.backend.workflows.geometry_common import CoreCrossSection
+
+    conductor = Conductor(type="Rectangular", width=1.0, height=0.5)
+    layers = {
+        f"layer_{i}": Layer(conductor=conductor, insulation_thickness=thickness, turns={"quantity": 1})
+        for i, thickness in ((3, 0.9), (1, 0.2), (2, 0.1))
+    }
+    app = MagicMock()
+    core = Core(type="E", dimensions={"D_1": 12.0, "D_2": 10.0, "D_3": 3.0, "D_5": 10.0, "D_6": 3.0})
+    properties = WindingProperties(layer_type="Planar", layers=layers)
+    bobbin = Bobbin(draw_bobbin=draw_insulation, board_thickness=1.5)
+    boards = BobbinGeometry("Boards", app, bobbin, core, properties, Settings())
+    winding = Winding("Windings", app, properties, core, Settings(), bobbin)
+    winding.core_cross_section = CoreCrossSection.rectangular if shape == "rectangular" else CoreCrossSection.circular
+    winding._Winding__create_single_turn = MagicMock()
+    winding._Winding__create_winding()
+    positions = [call.args[2] for call in winding._Winding__create_single_turn.call_args_list]
+    if not draw_insulation:
+        boards.create_geometry()
+        app.modeler.create_box.assert_not_called()
+        app.modeler.create_cylinder.assert_not_called()
+    elif shape == "rectangular":
+        boards._Bobbin__draw_board_rectangular(20, 10, 3, 10, 3, 0, 1.5, layers)
+        calls = app.modeler.create_box.call_args_list
+        board_calls = [call for call in calls if call.kwargs["name"].startswith("Board_layer")]
+        heights = [call.kwargs["sizes"][2] for call in board_calls]
+    else:
+        boards._Bobbin__draw_board_circular(20, 10, 3, 10, 0, 1.5, layers)
+        calls = app.modeler.create_cylinder.call_args_list
+        board_calls = [call for call in calls if call.kwargs["name"].startswith("Board_layer")]
+        heights = [call.kwargs["height"] for call in board_calls]
+    if draw_insulation:
+        assert heights == pytest.approx([0.2, 0.1, 0.9])
+        assert [call.kwargs["origin"][2] + height for call, height in zip(board_calls, heights)] == pytest.approx(
+            positions
+        )
+    assert positions[1] - positions[0] == pytest.approx(0.6)
+    assert positions[2] - positions[1] == pytest.approx(1.4)
+
+
+def test_planar_fit_counts_every_board_thickness():
+    layers = {
+        f"layer_{i}": Layer(
+            conductor=Conductor(type="Rectangular", width=1, height=1), board_thickness=thickness, turns={"quantity": 1}
+        )
+        for i, thickness in enumerate((0.2, 0.0, 0.8), 1)
+    }
+    winding = WindingProperties(layer_type="Planar", layers=layers)
+    core = Core(type="E", dimensions={"D_2": 10.0, "D_3": 0.0, "D_5": 2.0})
+    validate = Validation()._Validation__validate_winding
+    assert validate(core, winding, Bobbin(board_thickness=9)) == []
+    core.dimensions["D_5"] = 1.99
+    assert "Cannot accommodate all windings, increase D_5" in validate(core, winding, Bobbin(board_thickness=9))
+
+
+def test_planar_board_thickness_json_validation_and_backend_fallback(tmp_path):
+    from ansys.aedt.toolkits.electronic_transformer.backend.api import ToolkitBackend
+
+    source = Path(__file__).parents[1] / "backend" / "json_files" / "EI_planar_rectangular.json"
+    data = json.loads(source.read_text())
+    data["json_version"] = "0.2.0"
+    data["bobbin"]["board_thickness"] = 0.6
+    data["winding"]["layers"]["layer_1"]["board_thickness"] = 0.2
+    data["winding"]["layers"]["layer_2"]["board_thickness"] = 0.0
+    Validation().validate_json(data)
+    invalid = copy.deepcopy(data)
+    invalid["winding"]["layers"]["layer_1"]["board_thickness"] = -0.1
+    with pytest.raises(Exception, match="Invalid input data"):
+        Validation().validate_json(invalid)
+    source = tmp_path / "legacy.json"
+    source.write_text(json.dumps(data))
+    backend = ToolkitBackend()
+    backend.load_properties_from_json(source)
+    assert backend.properties.winding.layers["layer_1"].insulation_thickness == pytest.approx(0.2)
+    assert backend.properties.winding.layers["layer_2"].insulation_thickness == 0
+    assert backend.properties.winding.layers["layer_3"].insulation_thickness == pytest.approx(0.6)
+
+
+@pytest.mark.parametrize(
+    ("layer_type", "conductor_type"),
+    [
+        ("Wound", "Circular"),
+        ("Wound", "Rectangular"),
+        ("Wound", "Litz"),
+        ("Wound", "Litz Rectangular"),
+        ("Planar", "Rectangular"),
+        ("Planar", "Litz Rectangular"),
+    ],
+)
+def test_layer_properties_frontend_to_backend_round_trip(tmp_path, layer_type, conductor_type):
+    from ansys.aedt.toolkits.electronic_transformer.backend.api import ToolkitBackend
+
+    filename = "EI_planar_rectangular.json" if layer_type == "Planar" else "RM_wound_circular.json"
+    source = Path(__file__).parents[1] / "backend" / "json_files" / filename
+    data = json.loads(source.read_text())
+    layer = data["winding"]["layers"]["layer_1"]
+    layer["conductor"]["type"] = conductor_type
+    if conductor_type in ("Rectangular", "Litz Rectangular"):
+        layer["conductor"].pop("diameter", None)
+        layer["conductor"].update(width=2.0, height=1.0)
+    else:
+        layer["conductor"].update(diameter=2.0)
+    if conductor_type in ("Litz", "Litz Rectangular"):
+        layer["conductor"].update(strand_diameter=0.1, strand_number=10)
+    layer["spacing_after"] = 0.0
+    if layer_type == "Planar":
+        layer["board_thickness"] = 0.0
+    second_layer = copy.deepcopy(layer)
+    second_layer["spacing_after"] = 0.35
+    if layer_type == "Planar":
+        second_layer["board_thickness"] = 0.25
+    data["winding"]["layers"] = {"layer_1": layer, "layer_2": second_layer}
+    data["circuit"]["connections"] = {"1": {"S1": {"1": "Layer", "2": "Layer"}}}
+    data["circuit"]["side_loads"] = [1e-6]
+    source = tmp_path / "input.json"
+    source.write_text(json.dumps(data), encoding="utf-8")
+
+    manager = DataManager()
+    manager.gui_properties = GUIProperties()
+    manager.properties = Properties()
+    message, valid = manager._import_data_from_json(source)
+    assert valid, message
+    manager._update_frontend_properties()
+    output = manager.create_backend_data()
+    assert output["json_version"] == "0.4.0"
+    Validation().validate_json(output)
+    target = tmp_path / "saved.json"
+    target.write_text(json.dumps(output), encoding="utf-8")
+    backend = ToolkitBackend()
+    backend.load_properties_from_json(target)
+    layers = backend.properties.winding.layers
+    assert all(layer.conductor.type == conductor_type for layer in layers.values())
+    if layer_type == "Planar":
+        assert [layers[f"layer_{i}"].insulation_thickness for i in (1, 2)] == pytest.approx([0.0, 0.25])
+    else:
+        assert [layers[f"layer_{i}"].spacing_after for i in (1, 2)] == pytest.approx([0.0, 0.35])
+
+
+def test_planar_zero_thickness_creates_no_board_geometry():
+    app = MagicMock()
+    layers = {"layer_1": Layer(board_thickness=0)}
+    board = BobbinGeometry(
+        "Boards",
+        app,
+        Bobbin(draw_bobbin=True, board_thickness=1),
+        Core(type="E"),
+        WindingProperties(layer_type="Planar", layers=layers),
+        Settings(),
+    )
+    board.create_geometry()
+    app.modeler.create_box.assert_not_called()
+    app.modeler.create_cylinder.assert_not_called()
+    assert board.objects_list == []
+
+
+@pytest.mark.parametrize(
+    "layer_type,conductor_type",
+    [("Wound", "Rectangular"), ("Wound", "Circular"), ("Planar", "Rectangular")],
+)
+def test_winding_fit_counts_spacing_between_layers_only(layer_type, conductor_type):
+    conductor = Conductor(type=conductor_type, width=1.0, diameter=1.0, height=1.0)
+    layers = {
+        f"layer_{index}": Layer(conductor=conductor, spacing_after=spacing, turns={"quantity": 1})
+        for index, spacing in enumerate((0.2, 0.4, 100.0), start=1)
+    }
+    winding = WindingProperties(layer_type=layer_type, layers=layers)
+    core = Core(type="E", dimensions={"D_2": 7.2, "D_3": 0.0, "D_5": 1.8})
+    validate = Validation()._Validation__validate_winding
+
+    assert validate(core, winding, Bobbin()) == []
+    if layer_type == "Wound":
+        core.dimensions["D_2"] = 7.1
+        expected = "Cannot accommodate all windings, increase D_2"
+    else:
+        core.dimensions["D_5"] = 1.75
+        expected = "Cannot accommodate all windings, increase D_5"
+    assert expected in validate(core, winding, Bobbin())
+
+
+@pytest.mark.parametrize("layer_type", ["Wound", "Planar"])
+def test_winding_geometry_uses_backend_layer_order(layer_type):
+    conductor = Conductor(type="Rectangular", width=1.0, height=1.0)
+    layers = {
+        name: Layer(conductor=conductor, spacing_after=spacing, turns={"quantity": 1})
+        for name, spacing in (("layer_1", 0.2), ("layer_3", 0.4), ("layer_2", 100.0))
+    }
+    core = Core(type="E", dimensions={"D_2": 10.0, "D_3": 3.0, "D_5": 10.0, "D_6": 3.0})
+    winding = Winding(
+        "Windings", MagicMock(), WindingProperties(layer_type=layer_type, layers=layers), core, Settings(), Bobbin()
+    )
+    winding._Winding__create_single_turn = MagicMock(return_value=["wire"])
+    winding._Winding__create_winding()
+    calls = winding._Winding__create_single_turn.call_args_list
+    assert [call.args[3] for call in calls] == [1, 2, 3]
+    if layer_type == "Wound":
+        assert [call.args[0] for call in calls] == pytest.approx([4.0, 6.4, 208.4])
+    else:
+        assert [call.args[2] for call in calls] == pytest.approx([-5.0, -3.8, 97.2])
 
 
 def test_conductor_type_switch_keeps_winding_layout_stable():
@@ -725,12 +1310,31 @@ def test_conductor_type_switch_keeps_winding_layout_stable():
     geometries = []
     strand_geometries = {}
     menu.geometry_menu_widget = widget
+    menu.strand_containers = [
+        page.height_row_placeholder,
+        page.strand_row_placeholder,
+        page.height_field_container,
+        page.strand_count_field_container,
+    ]
+    for container in menu.strand_containers:
+        policy = container.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        container.setSizePolicy(policy)
     assert [page.cond_type.itemText(i) for i in range(page.cond_type.count())] == list(CONDUCTOR_LABELS.values())
     for conductor_type in ("Rectangular", "Circular", "Litz", "Litz Rectangular", "Litz", "Rectangular"):
         page.cond_type.setCurrentText(CONDUCTOR_LABELS[conductor_type])
         menu._show_conductor_dimensions()
         for _ in range(3):
             app.processEvents()
+        assert page.winding_tree_widget.height() == 254
+        assert page.winding_tree_widget.geometry().bottom() < page.connections_tree_widget.geometry().top()
+        assert page.connections_tree_widget.height() == 180
+        assert page.label_10.geometry().top() == page.connections_tree_widget.geometry().top()
+        assert page.label_10.geometry().bottom() < page.series.geometry().top()
+        assert page.series.geometry().bottom() < page.parallel.geometry().top()
+        assert page.parallel.geometry().bottom() < page.ungroup.geometry().top()
+        assert page.connections_tree_widget.geometry().bottom() <= page.groupBox_2.height() - 15
+        assert page.groupBox_2.geometry().bottom() < page.groupBox_5.geometry().top()
         label = page.label_7
         assert page.cond_type.x() == label.geometry().right() + 1 + page.gridLayout_5.horizontalSpacing()
         if app.platformName() == "windows":
@@ -742,9 +1346,11 @@ def test_conductor_type_switch_keeps_winding_layout_stable():
             connection_left = page.connections_tree_widget.mapTo(
                 page.groupBox_2, page.connections_tree_widget.rect().topLeft()
             ).x()
-            combo_left = page.cond_type.mapTo(page.groupBox_2, page.cond_type.rect().topLeft()).x()
+            combo_left = page.build_combo.mapTo(page.groupBox_2, page.build_combo.rect().topLeft()).x()
             assert table_left == connection_left == combo_left
-            assert page.winding_tree_widget.width() == page.connections_tree_widget.width() == 440
+            label = page.conductor_material_label
+            assert label.fontMetrics().horizontalAdvance(label.text()) <= label.width()
+            assert page.winding_tree_widget.width() == page.connections_tree_widget.width() == 454
             assert table_left + page.winding_tree_widget.width() <= page.groupBox_2.width() - 9
         geometries.append(
             tuple(
@@ -757,6 +1363,12 @@ def test_conductor_type_switch_keeps_winding_layout_stable():
                 )
             )
         )
+        assert page.build_combo.y() == page.cond_type.y()
+        assert page.conductor_material_label.y() == page.conductor_dimension_label.y()
+        assert page.build_combo.x() == page.cond_material.x() == page.side_load.x()
+        assert page.label_6.x() == page.conductor_material_label.x() == page.side_load_label.x()
+        assert page.label_7.x() == page.conductor_dimension_label.x()
+        assert page.build_combo.y() < page.cond_material.y() < page.side_load.y()
         assert page.strand_diameter.isVisible() == (conductor_type in ("Litz", "Litz Rectangular"))
         assert page.conductor_height.isVisible() == (conductor_type in ("Rectangular", "Litz Rectangular"))
         if conductor_type in ("Rectangular", "Litz Rectangular"):

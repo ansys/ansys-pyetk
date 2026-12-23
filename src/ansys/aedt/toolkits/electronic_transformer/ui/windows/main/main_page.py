@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'main_page.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.11.1
+## Created by: Qt User Interface Compiler version 6.11.3
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -417,7 +417,15 @@ class Ui_Geometry(object):
         self.bobbin_label.setMinimumSize(QSize(130, 0))
         self.bobbin_label.setMaximumSize(QSize(130, 16777215))
 
-        self.gridLayout_3.addWidget(self.bobbin_label, 1, 0, 1, 1)
+        self.gridLayout_3.addWidget(self.bobbin_label, 3, 0, 1, 1)
+
+        self.bobbin_row_spacer = QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+
+        self.gridLayout_3.addItem(self.bobbin_row_spacer, 3, 1, 1, 1)
+
+        self.margin_bottom_spacer = QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.gridLayout_3.addItem(self.margin_bottom_spacer, 4, 0, 1, 3)
 
         self.top_margin = QLineEdit(self.bobbin_groupbox)
         self.top_margin.setObjectName(u"top_margin")
@@ -426,7 +434,7 @@ class Ui_Geometry(object):
         self.top_margin.setMinimumSize(QSize(55, 0))
         self.top_margin.setMaximumSize(QSize(75, 16777215))
 
-        self.gridLayout_3.addWidget(self.top_margin, 2, 2, 1, 1)
+        self.gridLayout_3.addWidget(self.top_margin, 1, 2, 1, 1)
 
         self.bobbin_board_thickness = QLineEdit(self.bobbin_groupbox)
         self.bobbin_board_thickness.setObjectName(u"bobbin_board_thickness")
@@ -435,7 +443,7 @@ class Ui_Geometry(object):
         self.bobbin_board_thickness.setMinimumSize(QSize(55, 0))
         self.bobbin_board_thickness.setMaximumSize(QSize(75, 16777215))
 
-        self.gridLayout_3.addWidget(self.bobbin_board_thickness, 1, 2, 1, 1)
+        self.gridLayout_3.addWidget(self.bobbin_board_thickness, 3, 2, 1, 1)
 
         self.side_margin = QLineEdit(self.bobbin_groupbox)
         self.side_margin.setObjectName(u"side_margin")
@@ -444,17 +452,17 @@ class Ui_Geometry(object):
         self.side_margin.setMinimumSize(QSize(55, 0))
         self.side_margin.setMaximumSize(QSize(75, 16777215))
 
-        self.gridLayout_3.addWidget(self.side_margin, 3, 2, 1, 1)
+        self.gridLayout_3.addWidget(self.side_margin, 2, 2, 1, 1)
 
         self.label_11 = QLabel(self.bobbin_groupbox)
         self.label_11.setObjectName(u"label_11")
 
-        self.gridLayout_3.addWidget(self.label_11, 3, 0, 1, 1)
+        self.gridLayout_3.addWidget(self.label_11, 2, 0, 1, 1)
 
         self.label_5 = QLabel(self.bobbin_groupbox)
         self.label_5.setObjectName(u"label_5")
 
-        self.gridLayout_3.addWidget(self.label_5, 2, 0, 1, 1)
+        self.gridLayout_3.addWidget(self.label_5, 1, 0, 1, 1)
 
 
         self.gridLayout_4.addLayout(self.gridLayout_3, 0, 0, 1, 1)
@@ -470,8 +478,8 @@ class Ui_Geometry(object):
         self.groupBox.setObjectName(u"groupBox")
         sizePolicy4.setHeightForWidth(self.groupBox.sizePolicy().hasHeightForWidth())
         self.groupBox.setSizePolicy(sizePolicy4)
-        self.groupBox.setMinimumSize(QSize(200, 130))
-        self.groupBox.setMaximumSize(QSize(200, 131))
+        self.groupBox.setMinimumSize(QSize(215, 130))
+        self.groupBox.setMaximumSize(QSize(215, 131))
         self.gridLayout_6 = QGridLayout(self.groupBox)
         self.gridLayout_6.setObjectName(u"gridLayout_6")
         self.gridLayout_2 = QGridLayout()
@@ -483,8 +491,8 @@ class Ui_Geometry(object):
 
         self.excitation_combo = QComboBox(self.groupBox)
         self.excitation_combo.setObjectName(u"excitation_combo")
-        self.excitation_combo.setMinimumSize(QSize(55, 0))
-        self.excitation_combo.setMaximumSize(QSize(75, 16777215))
+        self.excitation_combo.setMinimumSize(QSize(90, 0))
+        self.excitation_combo.setMaximumSize(QSize(90, 16777215))
 
         self.gridLayout_2.addWidget(self.excitation_combo, 1, 1, 1, 1)
 
@@ -545,8 +553,8 @@ class Ui_Geometry(object):
         self.groupBox_2.setObjectName(u"groupBox_2")
         sizePolicy1.setHeightForWidth(self.groupBox_2.sizePolicy().hasHeightForWidth())
         self.groupBox_2.setSizePolicy(sizePolicy1)
-        self.groupBox_2.setMinimumSize(QSize(595, 625))
-        self.groupBox_2.setMaximumSize(QSize(595, 640))
+        self.groupBox_2.setMinimumSize(QSize(595, 655))
+        self.groupBox_2.setMaximumSize(QSize(595, 670))
         self.gridLayout_8 = QGridLayout(self.groupBox_2)
         self.gridLayout_8.setObjectName(u"gridLayout_8")
         self.gridLayout_5 = QGridLayout()
@@ -563,7 +571,7 @@ class Ui_Geometry(object):
         self.height_label_layout.addWidget(self.strand_diameter_label)
 
 
-        self.gridLayout_5.addWidget(self.height_row_placeholder, 3, 0, 1, 1)
+        self.gridLayout_5.addWidget(self.height_row_placeholder, 2, 4, 1, 1)
 
         self.strand_row_placeholder = QWidget(self.groupBox_2)
         self.strand_row_placeholder.setObjectName(u"strand_row_placeholder")
@@ -577,7 +585,7 @@ class Ui_Geometry(object):
         self.strand_count_label_layout.addWidget(self.strand_number_label)
 
 
-        self.gridLayout_5.addWidget(self.strand_row_placeholder, 4, 0, 1, 1)
+        self.gridLayout_5.addWidget(self.strand_row_placeholder, 3, 4, 1, 1)
 
         self.ungroup = QPushButton(self.groupBox_2)
         self.ungroup.setObjectName(u"ungroup")
@@ -586,7 +594,7 @@ class Ui_Geometry(object):
 
         self.gridLayout_5.addWidget(self.ungroup, 17, 0, 1, 1)
 
-        self.verticalSpacer_11 = QSpacerItem(20, 60, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+        self.verticalSpacer_11 = QSpacerItem(20, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
 
         self.gridLayout_5.addItem(self.verticalSpacer_11, 18, 0, 1, 1)
 
@@ -609,16 +617,10 @@ class Ui_Geometry(object):
 
         self.gridLayout_5.addItem(self.verticalSpacer_8, 8, 0, 1, 1)
 
-        self.layer_spacing = QLineEdit(self.groupBox_2)
-        self.layer_spacing.setObjectName(u"layer_spacing")
-        self.layer_spacing.setMaximumSize(QSize(70, 16777215))
-
-        self.gridLayout_5.addWidget(self.layer_spacing, 1, 5, 1, 1)
-
         self.conductor_material_label = QLabel(self.groupBox_2)
         self.conductor_material_label.setObjectName(u"conductor_material_label")
 
-        self.gridLayout_5.addWidget(self.conductor_material_label, 0, 4, 1, 1)
+        self.gridLayout_5.addWidget(self.conductor_material_label, 1, 0, 1, 1)
 
         self.build_combo = QComboBox(self.groupBox_2)
         self.build_combo.addItem("")
@@ -647,10 +649,10 @@ class Ui_Geometry(object):
         self.connections_tree_widget.setObjectName(u"connections_tree_widget")
         sizePolicy.setHeightForWidth(self.connections_tree_widget.sizePolicy().hasHeightForWidth())
         self.connections_tree_widget.setSizePolicy(sizePolicy)
-        self.connections_tree_widget.setMinimumSize(QSize(440, 100))
-        self.connections_tree_widget.setMaximumSize(QSize(440, 100))
+        self.connections_tree_widget.setMinimumSize(QSize(454, 180))
+        self.connections_tree_widget.setMaximumSize(QSize(454, 180))
 
-        self.gridLayout_5.addWidget(self.connections_tree_widget, 13, 1, 6, 6)
+        self.gridLayout_5.addWidget(self.connections_tree_widget, 13, 1, 6, 6, Qt.AlignmentFlag.AlignTop)
 
         self.series = QPushButton(self.groupBox_2)
         self.series.setObjectName(u"series")
@@ -678,7 +680,7 @@ class Ui_Geometry(object):
         self.height_field_layout.addItem(self.height_field_layout_spacer)
 
 
-        self.gridLayout_5.addWidget(self.height_field_container, 3, 1, 1, 1)
+        self.gridLayout_5.addWidget(self.height_field_container, 2, 5, 1, 1)
 
         self.strand_count_field_container = QWidget(self.groupBox_2)
         self.strand_count_field_container.setObjectName(u"strand_count_field_container")
@@ -699,7 +701,7 @@ class Ui_Geometry(object):
         self.strand_count_field_layout.addItem(self.strand_count_field_layout_spacer)
 
 
-        self.gridLayout_5.addWidget(self.strand_count_field_container, 4, 1, 1, 1)
+        self.gridLayout_5.addWidget(self.strand_count_field_container, 3, 5, 1, 1)
 
         self.cond_material = QComboBox(self.groupBox_2)
         self.cond_material.setObjectName(u"cond_material")
@@ -708,12 +710,7 @@ class Ui_Geometry(object):
         self.cond_material.setMinimumSize(QSize(90, 0))
         self.cond_material.setMaximumSize(QSize(70, 16777215))
 
-        self.gridLayout_5.addWidget(self.cond_material, 0, 5, 1, 1)
-
-        self.label_9 = QLabel(self.groupBox_2)
-        self.label_9.setObjectName(u"label_9")
-
-        self.gridLayout_5.addWidget(self.label_9, 1, 4, 1, 1)
+        self.gridLayout_5.addWidget(self.cond_material, 1, 1, 1, 1)
 
         self.cond_type = QComboBox(self.groupBox_2)
         self.cond_type.addItem("")
@@ -726,7 +723,7 @@ class Ui_Geometry(object):
         self.cond_type.setMinimumSize(QSize(160, 0))
         self.cond_type.setMaximumSize(QSize(160, 16777215))
 
-        self.gridLayout_5.addWidget(self.cond_type, 1, 1, 1, 1)
+        self.gridLayout_5.addWidget(self.cond_type, 0, 5, 1, 1)
 
         self.verticalSpacer_15 = QSpacerItem(20, 15, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
 
@@ -777,7 +774,7 @@ class Ui_Geometry(object):
         self.conductor_dimension_field_layout.addItem(self.conductor_dimension_field_layout_spacer)
 
 
-        self.gridLayout_5.addWidget(self.conductor_dimension_field_container, 2, 1, 1, 1)
+        self.gridLayout_5.addWidget(self.conductor_dimension_field_container, 1, 5, 1, 1)
 
         self.winding_tree_widget = QTreeWidget(self.groupBox_2)
         __qtreewidgetitem1 = QTreeWidgetItem()
@@ -786,20 +783,20 @@ class Ui_Geometry(object):
         self.winding_tree_widget.setObjectName(u"winding_tree_widget")
         sizePolicy.setHeightForWidth(self.winding_tree_widget.sizePolicy().hasHeightForWidth())
         self.winding_tree_widget.setSizePolicy(sizePolicy)
-        self.winding_tree_widget.setMinimumSize(QSize(440, 200))
-        self.winding_tree_widget.setMaximumSize(QSize(440, 200))
+        self.winding_tree_widget.setMinimumSize(QSize(454, 254))
+        self.winding_tree_widget.setMaximumSize(QSize(454, 254))
 
         self.gridLayout_5.addWidget(self.winding_tree_widget, 5, 1, 7, 6, Qt.AlignmentFlag.AlignTop)
 
         self.side_load_label = QLabel(self.groupBox_2)
         self.side_load_label.setObjectName(u"side_load_label")
 
-        self.gridLayout_5.addWidget(self.side_load_label, 2, 4, 1, 1)
+        self.gridLayout_5.addWidget(self.side_load_label, 2, 0, 1, 1)
 
         self.side_load = QLineEdit(self.groupBox_2)
         self.side_load.setObjectName(u"side_load")
 
-        self.gridLayout_5.addWidget(self.side_load, 2, 5, 1, 1)
+        self.gridLayout_5.addWidget(self.side_load, 2, 1, 1, 1)
 
         self.label_6 = QLabel(self.groupBox_2)
         self.label_6.setObjectName(u"label_6")
@@ -809,13 +806,13 @@ class Ui_Geometry(object):
         self.label_7 = QLabel(self.groupBox_2)
         self.label_7.setObjectName(u"label_7")
 
-        self.gridLayout_5.addWidget(self.label_7, 1, 0, 1, 1)
+        self.gridLayout_5.addWidget(self.label_7, 0, 4, 1, 1)
 
         self.conductor_dimension_label = QLabel(self.groupBox_2)
         self.conductor_dimension_label.setObjectName(u"conductor_dimension_label")
-        self.conductor_dimension_label.setMinimumSize(QSize(110, 0))
+        self.conductor_dimension_label.setMinimumSize(QSize(96, 0))
 
-        self.gridLayout_5.addWidget(self.conductor_dimension_label, 2, 0, 1, 1)
+        self.gridLayout_5.addWidget(self.conductor_dimension_label, 1, 4, 1, 1)
 
 
         self.gridLayout_8.addLayout(self.gridLayout_5, 0, 0, 1, 1)
@@ -878,17 +875,21 @@ class Ui_Geometry(object):
         QWidget.setTabOrder(self.D_8, self.airgap_combo)
         QWidget.setTabOrder(self.airgap_combo, self.airgap_value)
         QWidget.setTabOrder(self.airgap_value, self.core_image)
-        QWidget.setTabOrder(self.core_image, self.bobbin_board_thickness)
-        QWidget.setTabOrder(self.bobbin_board_thickness, self.top_margin)
+        QWidget.setTabOrder(self.core_image, self.top_margin)
         QWidget.setTabOrder(self.top_margin, self.side_margin)
-        QWidget.setTabOrder(self.side_margin, self.adaptive_frequency)
+        QWidget.setTabOrder(self.side_margin, self.bobbin_board_thickness)
+        QWidget.setTabOrder(self.bobbin_board_thickness, self.adaptive_frequency)
         QWidget.setTabOrder(self.adaptive_frequency, self.excitation_combo)
         QWidget.setTabOrder(self.excitation_combo, self.excitation_value)
         QWidget.setTabOrder(self.excitation_value, self.build_combo)
-        QWidget.setTabOrder(self.build_combo, self.cond_material)
-        QWidget.setTabOrder(self.cond_material, self.cond_type)
-        QWidget.setTabOrder(self.cond_type, self.layer_spacing)
-        QWidget.setTabOrder(self.layer_spacing, self.add_winding)
+        QWidget.setTabOrder(self.build_combo, self.cond_type)
+        QWidget.setTabOrder(self.cond_type, self.cond_material)
+        QWidget.setTabOrder(self.cond_material, self.conductor_dimension)
+        QWidget.setTabOrder(self.conductor_dimension, self.conductor_height)
+        QWidget.setTabOrder(self.conductor_height, self.side_load)
+        QWidget.setTabOrder(self.side_load, self.strand_diameter)
+        QWidget.setTabOrder(self.strand_diameter, self.strand_number)
+        QWidget.setTabOrder(self.strand_number, self.add_winding)
         QWidget.setTabOrder(self.add_winding, self.add_layer)
         QWidget.setTabOrder(self.add_layer, self.delete_row)
         QWidget.setTabOrder(self.delete_row, self.winding_tree_widget)
@@ -939,7 +940,7 @@ class Ui_Geometry(object):
         self.label.setText(QCoreApplication.translate("Geometry", u"Material", None))
         self.D_1_ref.setText(QCoreApplication.translate("Geometry", u"TextLabel", None))
         self.D_4_label.setText(QCoreApplication.translate("Geometry", u"D_4, (mm)", None))
-        self.bobbin_groupbox.setTitle(QCoreApplication.translate("Geometry", u"Bobbin and Margin", None))
+        self.bobbin_groupbox.setTitle(QCoreApplication.translate("Geometry", u"Margin and Bobbin", None))
         self.bobbin_label.setText(QCoreApplication.translate("Geometry", u"Bobbin Thickness, (mm)", None))
         self.label_11.setText(QCoreApplication.translate("Geometry", u"Side Margin, (mm)", None))
         self.label_5.setText(QCoreApplication.translate("Geometry", u"Top Margin, (mm)", None))
@@ -958,8 +959,6 @@ class Ui_Geometry(object):
 
         self.add_winding.setText(QCoreApplication.translate("Geometry", u"Add Winding", None))
         self.series.setText(QCoreApplication.translate("Geometry", u"Series", None))
-
-        self.label_9.setText(QCoreApplication.translate("Geometry", u"Layer Spacing, (mm)", None))
         self.cond_type.setItemText(0, QCoreApplication.translate("Geometry", u"Rectangular (Solid)", None))
         self.cond_type.setItemText(1, QCoreApplication.translate("Geometry", u"Round (Solid)", None))
         self.cond_type.setItemText(2, QCoreApplication.translate("Geometry", u"Rectangular (Litz)", None))
