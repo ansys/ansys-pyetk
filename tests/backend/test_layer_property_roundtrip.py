@@ -6,9 +6,9 @@ import copy
 import importlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 
-from ansys.aedt.toolkits.common.backend import rest_api
 import pytest
 
 from ansys.aedt.toolkits.electronic_transformer.backend.api import ToolkitBackend
@@ -22,6 +22,8 @@ def client(monkeypatch):
     with monkeypatch.context() as context:
         context.setattr(sys, "argv", [sys.argv[0]])
         run_backend = importlib.import_module("ansys.aedt.toolkits.electronic_transformer.backend.run_backend")
+    from ansys.aedt.toolkits.common.backend import rest_api
+
     backend = ToolkitBackend()
     monkeypatch.setattr(rest_api, "toolkit_api", backend)
     monkeypatch.setattr(run_backend, "toolkit_api", backend)
@@ -38,6 +40,16 @@ def put_properties(client, data):
     for key, value in data.items():
         response = client.put("/properties", json={key: value})
         assert response.status_code == 200, response.get_json()
+
+
+def test_module_import_does_not_initialize_common_rest_api():
+    script = (
+        "import runpy, sys; "
+        "runpy.run_path(sys.argv[1]); "
+        "assert 'ansys.aedt.toolkits.common.backend.rest_api' not in sys.modules"
+    )
+    result = subprocess.run([sys.executable, "-c", script, __file__], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.parametrize("conductor_type", ["Circular", "Litz"])
