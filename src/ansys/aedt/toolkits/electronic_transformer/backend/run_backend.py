@@ -16,7 +16,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-
 import sys
 
 # isort: off
@@ -144,7 +143,11 @@ def validate_model():
     # Get properties from frontend
     properties_frontend = toolkit_api.get_properties()
 
-    validated, error_messages = toolkit_api.validate_model(properties_frontend)
+    try:
+        validated, error_messages = toolkit_api.validate_model(properties_frontend)
+    except ValueError as exc:
+        logger.error("Model validation failed: %s", exc)
+        return jsonify(str(exc)), 400
     error_msg = ""
     for each_message in error_messages:
         error_msg = error_msg + each_message + "\n"

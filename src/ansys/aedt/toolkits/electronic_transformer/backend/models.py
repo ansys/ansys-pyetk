@@ -24,6 +24,7 @@ from typing import List
 from ansys.aedt.toolkits.common.backend.models import CommonProperties
 from pydantic import BaseModel
 from pydantic import ConfigDict
+from pydantic import model_serializer
 
 
 # Supported source types
@@ -110,7 +111,29 @@ class Layer(BaseModel, validate_assignment=True):
     conductor: Conductor = Conductor()
     insulation: Insulation = Insulation()
     turns: Turns = Turns()
+    spacing_after: float | None = None
+    board_thickness: float | None = None
+    insulation_thickness: float | None = None
     segments_number: int = 0
+
+    @model_serializer(mode="wrap")
+    def serialize_layer(self, handler):
+        """Omit unspecified layer properties from serialized layers."""
+        data = handler(self)
+        for field in ("spacing_after", "board_thickness", "insulation_thickness"):
+            if getattr(self, field) is None:
+                data.pop(field, None)
+        return data
+
+    def effective_spacing_after(self, default: float) -> float:
+        """Return the layer spacing, or the legacy global default."""
+        return default if self.spacing_after is None else self.spacing_after
+
+    def effective_board_thickness(self, default: float) -> float:
+        """Return the layer thickness, or the legacy global default."""
+        if self.insulation_thickness is not None:
+            return self.insulation_thickness
+        return default if self.board_thickness is None else self.board_thickness
 
 
 class Winding(BaseModel, validate_assignment=True):
