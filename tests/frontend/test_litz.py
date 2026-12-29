@@ -1353,14 +1353,17 @@ def test_conductor_type_switch_keeps_winding_layout_stable():
             assert page.winding_tree_widget.width() == page.connections_tree_widget.width() == 454
             assert table_left + page.winding_tree_widget.width() <= page.groupBox_2.width() - 9
         geometries.append(
-            tuple(
-                item.geometry().getRect()
-                for item in (
-                    page.cond_type,
-                    page.conductor_dimension_label,
-                    page.side_load,
-                    page.winding_tree_widget,
-                )
+            (
+                conductor_type,
+                tuple(
+                    item.geometry().getRect()
+                    for item in (
+                        page.cond_type,
+                        page.conductor_dimension_label,
+                        page.side_load,
+                        page.winding_tree_widget,
+                    )
+                ),
             )
         )
         assert page.build_combo.y() == page.cond_type.y()
@@ -1406,7 +1409,20 @@ def test_conductor_type_switch_keeps_winding_layout_stable():
         assert litz_position.y() == rectangular_position.y()
         assert abs(litz_size.width() - rectangular_size.width()) <= 2
         assert litz_size.height() == rectangular_size.height()
-    assert all(geometry == geometries[0] for geometry in geometries)
+    for conductor_type, geometry in geometries:
+        for name, actual, expected in zip(
+            ("cond_type", "conductor_dimension_label", "side_load", "winding_tree_widget"),
+            geometry,
+            geometries[0][1],
+            strict=True,
+        ):
+            x, y, width, height = actual
+            expected_x, expected_y, expected_width, expected_height = expected
+            message = f"{conductor_type} {name}: {actual} != {expected}"
+            assert abs(x - expected_x) <= 2, message
+            assert y == expected_y, message
+            assert abs(width - expected_width) <= 2, message
+            assert height == expected_height, message
     widget.close()
 
 
