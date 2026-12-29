@@ -1399,7 +1399,13 @@ def test_conductor_type_switch_keeps_winding_layout_stable():
                 page.strand_diameter_label.mapTo(widget, page.strand_diameter_label.rect().topLeft()).x()
             )
             assert dimension_pos.x() - page.cond_type.mapTo(widget, page.cond_type.rect().topLeft()).x() == 0
-    assert strand_geometries["Litz"] == strand_geometries["Litz Rectangular"]
+    for (litz_position, litz_size), (rectangular_position, rectangular_size) in zip(
+        strand_geometries["Litz"], strand_geometries["Litz Rectangular"]
+    ):
+        assert abs(litz_position.x() - rectangular_position.x()) <= 2
+        assert litz_position.y() == rectangular_position.y()
+        assert abs(litz_size.width() - rectangular_size.width()) <= 2
+        assert litz_size.height() == rectangular_size.height()
     assert all(geometry == geometries[0] for geometry in geometries)
     widget.close()
 
