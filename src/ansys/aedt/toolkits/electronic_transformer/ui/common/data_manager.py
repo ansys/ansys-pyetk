@@ -20,6 +20,8 @@ import json
 
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import LITZ_TYPES
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import RECTANGULAR_TYPES
+from ansys.aedt.toolkits.electronic_transformer.common.layers import ordered_layers
+from ansys.aedt.toolkits.electronic_transformer.common.layers import planar_insulation_thicknesses
 from ansys.aedt.toolkits.electronic_transformer.common.validation import Validation
 from ansys.aedt.toolkits.electronic_transformer.common.validation import connection_layers
 from ansys.aedt.toolkits.electronic_transformer.ui.common.database_manager import database_manager
@@ -38,7 +40,7 @@ class DataManager:
         self.properties = fe_properties
         self.gui_properties = gui_properties
         # Version used when writing JSON files from UI
-        self.supported_json = "0.3.0"
+        self.supported_json = "0.4.0"
         # Oldest version supported during import to UI
         self.minimum_json = "0.1.0"
         self.database_manager = database_manager
@@ -75,7 +77,9 @@ class DataManager:
         winding_update = {
             "winding": {
                 "layer_type": self.properties.winding.layers.type,
-                "layer_spacing": self.properties.winding.layers.spacing,
+                "layer_spacing": (
+                    0.0 if self.properties.winding.layers.type == "Planar" else self.properties.winding.layers.spacing
+                ),
                 "top_margin": self.properties.winding.top_margin,
                 "side_margin": self.properties.winding.side_margin,
                 "layers": self.properties.winding.layers.definition_per_layer,
@@ -196,7 +200,9 @@ class DataManager:
                 self.gui_properties.winding.layer_side_definition = self._flatten_connections(
                     self.gui_properties.winding.connections_definition
                 )
-                self._set_layers_from_json(data["winding"]["layers"])
+                self._set_layers_from_json(
+                    data["winding"]["layers"], legacy_insulation_defaults=data["json_version"] != self.supported_json
+                )
                 self.gui_properties.winding.side_loads = data["circuit"]["side_loads"]
 
                 msg = "Working with .json version: " + str(data["json_version"])
@@ -243,6 +249,15 @@ class DataManager:
             self.gui_properties.winding.conductor_type = data["winding_definition"]["conductor_type"]
             self.gui_properties.settings.include_bobbin = data["winding_definition"]["include_bobbin"]
             self.gui_properties.winding.layers_definition = data["winding_definition"]["layers_definition"]
+            if self.gui_properties.winding.layer_type.lower() == "planar":
+                layers = self.gui_properties.winding.layers_definition
+                insulation = planar_insulation_thicknesses(
+                    dict.fromkeys(layers, {}),
+                    self.gui_properties.bobbin_board_and_margin.thickness,
+                    self.gui_properties.winding.layer_spacing,
+                )
+                for name, layer in layers.items():
+                    layer["insulation_thickness"] = insulation[name]
 
             self.gui_properties.core.material = data["setup_definition"]["core_material"]
             self.gui_properties.electrical.adaptive_frequency = (
@@ -251,8 +266,6 @@ class DataManager:
             self.gui_properties.settings.percentage_error = data["setup_definition"]["percentage_error"]
             self.gui_properties.settings.number_passes = data["setup_definition"]["number_passes"]
             self.gui_properties.winding.side_loads = data["setup_definition"]["side_loads"]
-            self.gui_properties.winding.layers_definition = data["winding_definition"]["layers_definition"]
-
             # Derive conductor_segments from the first layer's segments_number
             _layers = data["winding_definition"]["layers_definition"]
             if _layers:
@@ -282,31 +295,39 @@ class DataManager:
             msg = "Input in Legacy Format. Save data in new format."
             return msg
 
-    def _set_layers_from_json(self, data):
+    def _set_layers_from_json(self, data, legacy_insulation_defaults=True):
         """Set winding layers from a JSON file.
 
         Args:
             data (dict): The JSON data.
+            legacy_insulation_defaults (bool): Use historical defaults for zero insulation.
 
         """
         # Layers
         layers = {}
         segments_seen = []
-        for i, (key_layer, value_layer) in enumerate(data.items()):
+        planar = self.gui_properties.winding.layer_type.lower() == "planar"
+        insulation = (
+            planar_insulation_thicknesses(
+                data, self.gui_properties.bobbin_board_and_margin.thickness, self.gui_properties.winding.layer_spacing
+            )
+            if planar
+            else {}
+        )
+        for i, (key_layer, value_layer) in enumerate(ordered_layers(data)):
             layer_segments = value_layer.get("segments_number", self.gui_properties.settings.segments_number)
             segments_seen.append(layer_segments)
 
             layers[key_layer] = {
                 "turns_number": value_layer["turns"]["quantity"],
                 "segments_number": layer_segments,
+                "spacing_after": value_layer.get("spacing_after", self.gui_properties.winding.layer_spacing),
             }
 
             if self.gui_properties.winding.layer_type.lower() == "wound":
-                # Keep legacy/UI behavior: when wound JSON has no explicit insulation
-                # and uses zero (or missing) insulation/turns distance, use default insulation.
                 insulation_from_json = value_layer.get("insulation", {}).get("thickness")
                 turns_distance = value_layer.get("turns", {}).get("distance")
-                if not insulation_from_json:
+                if insulation_from_json is None or (legacy_insulation_defaults and not insulation_from_json):
                     if not turns_distance:
                         insulation_from_json = self.gui_properties.winding.layer.insulation.thickness
                     else:
@@ -315,6 +336,7 @@ class DataManager:
 
             if self.gui_properties.winding.layer_type.lower() == "planar":
                 layers[key_layer].update({"turn_spacing": value_layer["turns"].get("distance", 0.0)})
+                layers[key_layer]["insulation_thickness"] = insulation[key_layer]
 
             if value_layer["conductor"]["type"] in RECTANGULAR_TYPES:
                 layers[key_layer].update({"conductor_width": value_layer["conductor"]["width"]})
@@ -393,39 +415,62 @@ class DataManager:
             str: Message informing validity of input data.
 
         """
-        if file.is_file():
-            with file.open("r") as f:
+        if not file.is_file():
+            return "Incompatible/Not Selected JSON file", False
+
+        try:
+            with file.open("r", encoding="utf-8") as f:
                 data = json.load(f)
-                if any(
-                    layer.get("conductor", {}).get("type") in LITZ_TYPES
-                    for layer in data.get("winding", {}).get("layers", {}).values()
-                ):
-                    try:
-                        Validation().validate_json(data)
-                    except ValueError as error:
-                        return f"Invalid Litz configuration: {error}", False
-                msg = self._format_input_version(data)
-                if msg.endswith("Not Supported"):
-                    return msg, False
-                litz_materials = {
-                    layer["conductor"]["material"]
-                    for layer in data.get("winding", {}).get("layers", {}).values()
-                    if layer.get("conductor", {}).get("type") in LITZ_TYPES
-                }
-                self._imported_winding_materials = {
-                    name: material for name, material in data.get("materials", {}).items() if name in litz_materials
-                }
-                warning = getattr(self.gui_properties, "_segments_warning", "")
-                if warning:
-                    msg = msg + "\n" + warning
-                    self.gui_properties._segments_warning = ""
-                is_valid = True
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            return f"Unable to read JSON file: {error}", False
+        if not isinstance(data, dict):
+            return "Invalid JSON file: expected an object.", False
 
-        else:
-            msg = "Incompatible/Not Selected JSON file"
-            is_valid = False
-
-        return msg, is_valid
+        version = data.get("json_version")
+        if "json_version" in data and not self._is_supported_json_version(version):
+            return f".json version {version} Not Supported", False
+        winding = data.get("winding")
+        layers = winding.get("layers") if isinstance(winding, dict) else None
+        has_litz = isinstance(layers, dict) and any(
+            isinstance(layer, dict)
+            and isinstance(layer.get("conductor"), dict)
+            and layer["conductor"].get("type") in LITZ_TYPES
+            for layer in layers.values()
+        )
+        if version == self.supported_json or has_litz:
+            try:
+                Validation().validate_json(data)
+            except ValueError as error:
+                label = "Invalid Litz configuration" if has_litz else "Invalid JSON configuration"
+                return f"{label}: {error}", False
+        try:
+            msg = self._format_input_version(data)
+        except (KeyError, TypeError, ValueError) as error:
+            return f"Invalid JSON configuration: {error}", False
+        litz_materials = {
+            layer["conductor"]["material"]
+            for layer in (layers or {}).values()
+            if layer.get("conductor", {}).get("type") in LITZ_TYPES
+        }
+        self._imported_winding_materials = {
+            name: material for name, material in data.get("materials", {}).items() if name in litz_materials
+        }
+        if isinstance(winding, dict) and winding.get("layer_type") == "Planar" and data["bobbin"]["draw_bobbin"]:
+            layer_items = ordered_layers(layers)
+            if any(
+                "insulation_thickness" not in current and previous.get("spacing_after", winding["layer_spacing"]) > 0
+                for (_, previous), (_, current) in zip(layer_items, layer_items[1:])
+            ):
+                msg += "\nLegacy air gaps are included in the drawn insulation; conductor positions are unchanged."
+        elif not version and data["winding_definition"]["layer_type"] == "Planar":
+            legacy = data["winding_definition"]
+            if legacy["include_bobbin"] and float(legacy["layer_spacing"]) > 0:
+                msg += "\nLegacy air gaps are included in the drawn insulation; conductor positions are unchanged."
+        warning = getattr(self.gui_properties, "_segments_warning", "")
+        if warning:
+            msg = msg + "\n" + warning
+            self.gui_properties._segments_warning = ""
+        return msg, True
 
     def _create_layers_for_backend(self, layers):
         """Create a layers dictionary for the backend format.
@@ -462,10 +507,15 @@ class DataManager:
 
             # update insulation only if available in model
             if self.gui_properties.winding.layer_type.lower() == "wound":
+                be_layer["spacing_after"] = layer.get("spacing_after", self.gui_properties.winding.layer_spacing)
                 be_layer["insulation"] = {
                     "thickness": be_layer["turns"]["distance"],
                     "material": self.gui_properties.winding.insulation_material,
                 }
+            else:
+                be_layer["insulation_thickness"] = layer.get(
+                    "insulation_thickness", self.gui_properties.bobbin_board_and_margin.thickness
+                )
 
             # depending on conductor cross section populate dimensions
             conductor = be_layer["conductor"]
