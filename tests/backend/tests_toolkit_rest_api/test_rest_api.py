@@ -39,7 +39,8 @@ class TestRestAPI:
         Send geometry properties to the API and trigger core geometry creation.
         Assert that the response status code is 200, indicating success.
         """
-        client.put("/properties", json=geometry_properties)
+        properties_response = client.put("/properties", json=geometry_properties)
+        assert properties_response.status_code == 200, properties_response.get_json()
 
         response = client.post("/create_core_geometry")
         assert response.status_code == 200
@@ -61,7 +62,8 @@ class TestRestAPI:
         Send geometry properties to the API and trigger winding geometry creation.
         Assert that the response status code is 200, indicating success.
         """
-        client.put("/properties", json=geometry_properties)
+        properties_response = client.put("/properties", json=geometry_properties)
+        assert properties_response.status_code == 200, properties_response.get_json()
 
         response = client.post("/create_winding_geometry")
 
@@ -85,7 +87,8 @@ class TestRestAPI:
         Send geometry properties to the API and trigger bobbin geometry creation.
         Assert that the response status code is 200, indicating success.
         """
-        client.put("/properties", json=geometry_properties)
+        properties_response = client.put("/properties", json=geometry_properties)
+        assert properties_response.status_code == 200, properties_response.get_json()
 
         response = client.post("/create_bobbin_geometry")
 
@@ -110,7 +113,8 @@ class TestRestAPI:
         Send geometry properties to the API and trigger model creation.
         Assert that the response status code is 200, indicating success.
         """
-        client.put("/properties", json=geometry_properties)
+        properties_response = client.put("/properties", json=geometry_properties)
+        assert properties_response.status_code == 200, properties_response.get_json()
 
         response = client.post("/create_model")
         assert response.status_code == 200

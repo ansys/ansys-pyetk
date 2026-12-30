@@ -25,6 +25,7 @@ from jsonschema.exceptions import ValidationError
 
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import LITZ_TYPES
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import RECTANGULAR_TYPES
+from ansys.aedt.toolkits.electronic_transformer.common.layers import ordered_layers
 
 
 def connection_layers(connection):
@@ -34,20 +35,6 @@ def connection_layers(connection):
             yield str(key)
         elif isinstance(value, dict):
             yield from connection_layers(value)
-
-
-def _has_litz_layers(data):
-    """Return whether possibly malformed input data contains a Litz conductor."""
-    winding = data.get("winding") if isinstance(data, dict) else None
-    layers = winding.get("layers") if isinstance(winding, dict) else None
-    if not isinstance(layers, dict):
-        return False
-    return any(
-        isinstance(layer, dict)
-        and isinstance(layer.get("conductor"), dict)
-        and layer["conductor"].get("type") in LITZ_TYPES
-        for layer in layers.values()
-    )
 
 
 def _validate_litz_design(data, litz_layers):
@@ -373,15 +360,19 @@ class Validation:
         side_margin = winding_properties.side_margin
         bobbin_board_thickness = bobbin_properties.board_thickness
         top_margin = winding_properties.top_margin
-        layer_spacing = winding_properties.layer_spacing
-
         # Get conductor type from first layer (assuming all layers have same type)
         if not winding_properties.layers:
             error_message.append("No layers defined in winding")
             return error_message
 
-        first_layer = next(iter(winding_properties.layers.values()))
+        layers = [layer for _, layer in ordered_layers(winding_properties.layers)]
+        first_layer = layers[0]
         conductor_type = first_layer.conductor.type
+        total_spacing = sum(
+            layer.effective_spacing_after(winding_properties.layer_spacing)
+            for layer in layers[:-1]
+            if winding_properties.layer_type == "Wound" or layer.insulation_thickness is None
+        )
 
         # ---- start checking for wound ---- #
         if winding_properties.layer_type == "Wound":
@@ -390,27 +381,18 @@ class Validation:
                 # take sum of layer dimensions where one layer is: Width + 2 * Insulation
                 maximum_layer = (
                     sum(
-                        [
-                            layer.conductor.width
-                            # do not forget that insulation is on both sides
-                            + 2 * layer.insulation.thickness
-                            + layer_spacing  # since number of layers - 1 for spacing)
-                            for layer in winding_properties.layers.values()
-                        ]
+                        layer.conductor.width
+                        # do not forget that insulation is on both sides
+                        + 2 * layer.insulation.thickness
+                        for layer in layers
                     )
-                    - layer_spacing
+                    + total_spacing
                 )
 
             else:
                 # conductor type: Circular
                 maximum_layer = (
-                    sum(
-                        [
-                            (layer.conductor.diameter + 2 * layer.insulation.thickness + layer_spacing)
-                            for layer in winding_properties.layers.values()
-                        ]
-                    )
-                    - layer_spacing
+                    sum(layer.conductor.diameter + 2 * layer.insulation.thickness for layer in layers) + total_spacing
                 )
 
             # do not forget that windings are laying on both sides of the core
@@ -465,12 +447,9 @@ class Validation:
             # ---- Check Height for planar ---- #
             maximum_layer = (
                 sum(
-                    [
-                        (layer.conductor.height + bobbin_board_thickness + layer_spacing)
-                        for layer in winding_properties.layers.values()
-                    ]
+                    layer.conductor.height + layer.effective_board_thickness(bobbin_board_thickness) for layer in layers
                 )
-                - layer_spacing
+                + total_spacing
             )
 
             maximum_possible_height = maximum_layer + top_margin
@@ -572,10 +551,11 @@ class Validation:
         try:
             validate(instance=data, schema=schema)
         except ValidationError as e:
-            if _has_litz_layers(data):
-                raise ValueError(f"Invalid input data: {e.message}") from e
-            raise Exception("Invalid input data:", e) from e
+            path = ".".join(str(part) for part in e.absolute_path)
+            location = f" at {path}" if path else ""
+            raise ValueError(f"Invalid input data{location}: {e.message}") from e
 
+        ordered_layers(data["winding"]["layers"])
         litz_layers = {
             name: layer["conductor"]
             for name, layer in data["winding"]["layers"].items()

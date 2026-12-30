@@ -25,6 +25,15 @@ dimensions. The selected side's load is also edited in the fields preceding the 
 When an imported file has different dimensions within a side, the
 first layer's dimensions are used for that side.
 
+For wound builds, set **Layer Spacing (mm)** to control the gap between each
+layer and the next. Layers are built in layer-number order; the highest-numbered
+layer displays ``--`` because no spacing follows it.
+
+For planar builds, set **Dielectric Thickness (mm)** beneath each conductor
+layer. New layers start at 0.1 mm. Select **Include Insulation** to draw the
+dielectric. When it is not selected, the same thickness remains as an air gap.
+Zero thickness adds no separation and creates no insulation object.
+
 Select **Round (Litz)** or **Rectangular (Litz)** to
 model each turn as a round or rectangular bundle. Enter the bundle dimensions,
 strand diameter, and strand count in the fields preceding the winding table for the selected side.
@@ -52,6 +61,12 @@ preserved when the design is saved or built. A Litz JSON file must include a
 for every side.
 Existing JSON files using ``Rectangular``, ``Circular``, or ``Litz`` remain
 supported; rectangular Litz is stored as ``Litz Rectangular``.
+New files use JSON version ``0.4.0`` for per-layer wound spacing and planar
+insulation thickness. For older planar files, each layer's insulation thickness
+combines its board thickness with the preceding layer's spacing, preserving
+conductor positions. When insulation is drawn, any former air gap becomes
+dielectric material. Older PyETK
+versions may not support files saved in the new format.
 
 Use the **Settings** pane on the left side of the **Transformer Builder** tab to specify Maxwell analysis settings:
 

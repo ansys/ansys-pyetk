@@ -40,9 +40,9 @@ from pathlib import Path
 from ansys.aedt.core import generate_unique_project_name
 import pytest
 
+from ansys.aedt.toolkits.electronic_transformer.backend import run_backend
 from ansys.aedt.toolkits.electronic_transformer.backend.api import ToolkitBackend
 from ansys.aedt.toolkits.electronic_transformer.backend.models import properties
-from ansys.aedt.toolkits.electronic_transformer.backend.run_backend import app
 from tests.backend.conftest import DEFAULT_CONFIG
 from tests.backend.conftest import read_local_config
 from tests.backend.conftest import setup_aedt_settings
@@ -71,8 +71,10 @@ def load_json_properties():
 
 
 @pytest.fixture(scope="function")
-def client(logger, common_temp_dir):
+def client(logger, common_temp_dir, monkeypatch):
     """Initialize toolkit with common API."""
+    from ansys.aedt.toolkits.common.backend import rest_api
+
     logger.info("AEDTCommon API initialization")
 
     aedt_common = ToolkitBackend()
@@ -91,9 +93,10 @@ def client(logger, common_temp_dir):
     if not is_aedt_launched:
         logger.error("AEDT is not launched")
 
-    app.testing = True
+    monkeypatch.setattr(rest_api, "toolkit_api", run_backend.toolkit_api)
+    monkeypatch.setattr(run_backend.app, "testing", True)
 
-    with app.test_client() as test_client:
+    with run_backend.app.test_client() as test_client:
         new_properties = {
             "aedt_version": properties.aedt_version,
             "non_graphical": properties.non_graphical,
@@ -105,7 +108,8 @@ def client(logger, common_temp_dir):
             "project_list": properties.project_list,
             "selected_process": properties.selected_process,
         }
-        test_client.put("/properties", json=new_properties)
+        response = test_client.put("/properties", json=new_properties)
+        assert response.status_code == 200, response.get_json()
         yield test_client
 
         test_client.post("/close_aedt", json={"close_projects": True, "close_on_exit": True})

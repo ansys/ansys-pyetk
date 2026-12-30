@@ -40,6 +40,8 @@ from ansys.aedt.toolkits.electronic_transformer.backend.workflows.etk import ETK
 from ansys.aedt.toolkits.electronic_transformer.backend.workflows.winding import Winding
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import LITZ_TYPES
 from ansys.aedt.toolkits.electronic_transformer.common.conductors import RECTANGULAR_TYPES
+from ansys.aedt.toolkits.electronic_transformer.common.layers import ordered_layers
+from ansys.aedt.toolkits.electronic_transformer.common.layers import planar_insulation_thicknesses
 from ansys.aedt.toolkits.electronic_transformer.common.validation import Validation
 
 
@@ -146,6 +148,7 @@ class ToolkitBackend(AEDTCommon):
     def __update_winding_properties(self):
         """Update winding properties from the input data."""
         winding_props = self.__input_props["winding"]
+        self.properties.winding.layers.clear()
 
         self.properties.winding.layer_type = winding_props["layer_type"]
         self.properties.winding.layer_spacing = winding_props["layer_spacing"]
@@ -153,8 +156,20 @@ class ToolkitBackend(AEDTCommon):
         self.properties.winding.side_margin = winding_props["side_margin"]
 
         # Layers
-        for key_layer, value_layer in winding_props["layers"].items():
+        planar = winding_props["layer_type"] == "Planar"
+        insulation = (
+            planar_insulation_thicknesses(
+                winding_props["layers"], self.__input_props["bobbin"]["board_thickness"], winding_props["layer_spacing"]
+            )
+            if planar
+            else {}
+        )
+        for key_layer, value_layer in ordered_layers(winding_props["layers"]):
             this_layer = Layer()
+            if planar:
+                this_layer.insulation_thickness = insulation[key_layer]
+            else:
+                this_layer.spacing_after = value_layer.get("spacing_after", winding_props["layer_spacing"])
 
             if "insulation" in value_layer:
                 this_layer.insulation.material = value_layer["insulation"]["material"]

@@ -437,7 +437,7 @@
       "type": "object",
       "additionalProperties": false,
       "patternProperties": {
-        "^layer_[0-9]*": {
+        "^layer_[0-9]+$": {
           "$ref": "#/definitions/Layer"
         }
       },
@@ -458,9 +458,21 @@
         "turns": {
           "$ref": "#/definitions/Turns"
         },
-          "segments_number": {
-            "type": "integer"
-          }
+        "spacing_after": {
+          "type": "number",
+          "minimum": 0
+        },
+        "board_thickness": {
+          "type": "number",
+          "minimum": 0
+        },
+        "insulation_thickness": {
+          "type": "number",
+          "minimum": 0
+        },
+        "segments_number": {
+          "type": "integer"
+        }
       },
       "required": [
         "conductor",
